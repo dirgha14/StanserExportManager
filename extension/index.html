@@ -16,14 +16,14 @@
     </div>
     <div class="header-actions" style="padding-bottom:6px;">
       <button id="btnOpenLastFolder" class="btn-icon" title="Buka Folder Output Terakhir" style="display:inline-flex; align-items:center; justify-content:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg></button>
-      <button id="btnRefresh" class="btn-icon" title="Refresh Sequence">↻</button>
+      <button id="btnRefresh" class="btn-icon" title="Refresh">↻</button>
       <button id="btnMenu" class="btn-icon" title="Menu" style="font-size:16px; font-weight:bold; padding:2px 8px;">⋮</button>
       <div id="headerDropdown" class="dropdown-menu hidden">
         <button class="dropdown-item" id="btnExportPkg">Export Package (.zip)...</button>
         <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
         <button class="dropdown-item" id="btnOpenSettings" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Settings...</button>
         <button class="dropdown-item" id="btnCheckUpdate">Check Update</button>
-        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.70</div>
+        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.71</div>
         <div id="licSlotsInfo"
           style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
         <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
@@ -117,6 +117,7 @@
             <option value=".avi">.avi</option>
             <option value=".wav">.wav</option>
             <option value=".mp3">.mp3</option>
+            <option value=".png">.png</option>
           </select>
         </div>
         <div style="flex:2">
@@ -133,8 +134,15 @@
         <span class="token-pill" data-target="presetTemplate" data-token="{time}">{time}</span>
       </div>
 
+      <div id="aeOutputModuleGroup" class="hidden" style="margin-bottom:8px;">
+        <label>Output Module Template (AE Render Queue)</label>
+        <select id="presetAeOutputModule">
+          <option value="">-- Gunakan Default AE --</option>
+        </select>
+      </div>
+
       <div style="margin-bottom:8px;">
-        <label>Folder Output Per-Preset (Opsional, Relatif ke .prproj)</label>
+        <label>Folder Output Per-Preset (Opsional, Relatif ke Project)</label>
         <div class="row">
           <input type="text" id="presetRelPath"
             placeholder="Kosongkan untuk ikut Global Setup (misal: ../04_PREVIEW)" />
@@ -169,7 +177,7 @@
   <div id="tab-settings" class="hidden">
     <div class="card">
       <div style="margin-bottom:8px;">
-        <label>Folder Output (Relatif terhadap Project .prproj)</label>
+        <label>Folder Output (Relatif terhadap File Project)</label>
         <div class="row">
           <input type="text" id="globalRelPath" placeholder="Contoh: ../04_EXPORT atau EXPORT" />
           <button id="btnBrowseGlobalFolder" class="btn-small">Browse</button>

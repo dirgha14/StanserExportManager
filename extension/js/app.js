@@ -6,6 +6,31 @@
   var cs = new CSInterface();
   var hostApp = (cs.hostEnvironment && cs.hostEnvironment.appName) || "PPRO";
   var isAE = hostApp === "AEFT";
+  var termSeq = isAE ? "Composition" : "Sequence";
+  var termSeqLower = isAE ? "composition" : "sequence";
+  var termProjExt = isAE ? ".aep" : ".prproj";
+
+  function refreshAETemplates() {
+    if (!isAE) return;
+    var omSel = document.getElementById("presetAeOutputModule");
+    if (!omSel || omSel.options.length > 1) return;
+    cs.evalScript("QE_getAETemplates()", function (tmplRes) {
+      try {
+        var tmpls = JSON.parse(tmplRes || "{}");
+        if (Array.isArray(tmpls.outputModules) && tmpls.outputModules.length > 0) {
+          var prevVal = omSel.value;
+          omSel.innerHTML = '<option value="">-- Gunakan Default AE --</option>';
+          tmpls.outputModules.forEach(function (name) {
+            var opt = document.createElement("option");
+            opt.value = name;
+            opt.textContent = name;
+            omSel.appendChild(opt);
+          });
+          if (prevVal) omSel.value = prevVal;
+        }
+      } catch (e) {}
+    });
+  }
 
   if (isAE) {
     var aeHostPath = path.join(cs.getSystemPath(SystemPath.EXTENSION), "jsx", "host_ae.jsx").replace(/\\/g, "/");
@@ -20,6 +45,9 @@
         if (opt1) opt1.style.display = "none";
         if (waSelect.value === "1") waSelect.value = "0";
       }
+      var aeGroup = document.getElementById("aeOutputModuleGroup");
+      if (aeGroup) aeGroup.classList.remove("hidden");
+      refreshAETemplates();
       refreshContext();
     });
   }
@@ -380,7 +408,7 @@
     var timeStr = formatDatePattern(now, config.timeFormat || "HH.mm");
     var seqClean = sanitizeName(ctx.sequenceName || "Sequence");
     var projClean = sanitizeName(
-      (ctx.projectName || "Project").replace(/\.prproj$/i, "")
+      (ctx.projectName || "Project").replace(/\.(prproj|aepx?)$/i, "")
     );
     var presetClean = sanitizeName(presetName || "Preset");
 
@@ -415,6 +443,7 @@
         ctx = { hasProject: false, hasSequence: false };
       }
       renderExportList();
+      refreshAETemplates();
       if (typeof callback === "function") callback();
     });
   }
@@ -761,6 +790,8 @@
     document.getElementById("presetExt").value = latest.ext || ".mp4";
     document.getElementById("presetTemplate").value = latest.template || "{seq}";
     document.getElementById("presetRelPath").value = latest.relPath || "";
+    var omSel = document.getElementById("presetAeOutputModule");
+    if (omSel) omSel.value = latest.aeOutputModule || "";
     document.getElementById("btnCancelEdit").classList.remove("hidden");
     try {
       if (typeof renderColorPicker === "function") {
@@ -779,6 +810,8 @@
     document.getElementById("presetExt").value = ".mp4";
     document.getElementById("presetTemplate").value = "{seq}";
     document.getElementById("presetRelPath").value = "";
+    var omSelReset = document.getElementById("presetAeOutputModule");
+    if (omSelReset) omSelReset.value = "";
     document.getElementById("btnCancelEdit").classList.add("hidden");
   }
 
@@ -864,7 +897,7 @@
   function executeSingleExport(preset, seqOverride, onDone, skipFolderWarn) {
     refreshContext(function () {
       if (!seqOverride && !ctx.hasSequence) {
-        showStatus("Tidak ada sequence aktif untuk di-export.", "error");
+        showStatus("Tidak ada " + termSeqLower + " aktif untuk di-export.", "error");
         if (onDone) onDone(false);
         return;
       }
@@ -919,7 +952,7 @@
               }
             }
           } catch (e) {
-            if (!onDone) showStatus("Error membaca respon Premiere: " + res, "error");
+            if (!onDone) showStatus("Error membaca respon " + (isAE ? "After Effects" : "Premiere") + ": " + res, "error");
           }
           if (onDone) onDone(ok);
         });
@@ -988,7 +1021,7 @@
           '<div style="background:#181818; border:1px solid #2e2e2e; border-radius:5px; padding:8px;">' +
             '<div style="font-size:10px; color:#888; text-transform:uppercase; margin-bottom:4px;">Aturan Preset</div>' +
             '<div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; font-size:11px; color:#ddd;">' +
-              '<span>Lokasi .prproj</span>' +
+              '<span>Lokasi ' + termProjExt + '</span>' +
               '<span style="color:#666;">→</span>' +
               '<span style="background:#26384d; color:#8ab4f8; padding:2px 6px; border-radius:3px; font-size:10px; font-weight:600;">▲ Naik ' + upCount + ' folder</span>' +
               '<span style="color:#666;">→</span>' +
@@ -1030,7 +1063,7 @@
       return;
     }
 
-    showStatus("Memeriksa sequence...", "success");
+    showStatus("Memeriksa " + termSeqLower + "...", "success");
     cs.evalScript("QE_getSelectedSequences()", function (selRes) {
       var selected = [];
       try { selected = JSON.parse(selRes || "[]"); } catch (e) { selected = []; }
@@ -1045,8 +1078,8 @@
         var btnActive = document.getElementById("btnMultiSeqActive");
         var btnAll = document.getElementById("btnMultiSeqAll");
 
-        document.getElementById("multiSeqTitle").textContent = "Export " + selected.length + " Sequence Terpilih?";
-        subEl.textContent = "Terdeteksi beberapa sequence terpilih di Project Panel:";
+        document.getElementById("multiSeqTitle").textContent = "Export " + selected.length + " " + termSeq + " Terpilih?";
+        subEl.textContent = "Terdeteksi beberapa " + termSeqLower + " terpilih di Project Panel:";
         progWrap.classList.add("hidden");
         progBar.style.width = "0%";
         listEl.innerHTML = selected.map(function (s, idx) {
@@ -1085,7 +1118,7 @@
             }).join("");
           }
 
-          document.getElementById("multiSeqTitle").textContent = "Batch Export (" + selected.length + " Sequence)";
+          document.getElementById("multiSeqTitle").textContent = "Batch Export (" + selected.length + " " + termSeq + ")";
           subEl.textContent = "Sedang memproses...";
           progWrap.classList.remove("hidden");
           progBar.style.width = "0%";
@@ -1095,7 +1128,7 @@
           btnCancel.textContent = "Cancel";
           btnCancel.onclick = function () {
             batchCanceled = true;
-            subEl.textContent = "Membatalkan setelah sequence ini selesai...";
+            subEl.textContent = "Membatalkan setelah " + termSeqLower + " ini selesai...";
           };
 
           function playDoneSound(hasError) {
@@ -1126,7 +1159,7 @@
             if (idx >= selected.length) {
               progBar.style.width = "100%";
               document.getElementById("multiSeqTitle").textContent = "Batch Export Selesai (" + okCount + "/" + selected.length + ")";
-              subEl.textContent = okCount === selected.length ? "Semua sequence berhasil diproses." : "Selesai dengan beberapa catatan.";
+              subEl.textContent = okCount === selected.length ? "Semua " + termSeqLower + " berhasil diproses." : "Selesai dengan beberapa catatan.";
               btnCancel.classList.add("hidden");
               btnAll.classList.remove("hidden");
               btnAll.textContent = "OK";
@@ -1175,7 +1208,7 @@
                   btnCancel.textContent = "Cancel";
                   btnCancel.onclick = function () {
                     batchCanceled = true;
-                    subEl.textContent = "Membatalkan setelah sequence ini selesai...";
+                    subEl.textContent = "Membatalkan setelah " + termSeqLower + " ini selesai...";
                   };
                   subEl.textContent = "Mengulang \"" + seq.name + "\"...";
                   idx = curIdx;
@@ -1187,7 +1220,7 @@
                   btnCancel.textContent = "Cancel";
                   btnCancel.onclick = function () {
                     batchCanceled = true;
-                    subEl.textContent = "Membatalkan setelah sequence ini selesai...";
+                    subEl.textContent = "Membatalkan setelah " + termSeqLower + " ini selesai...";
                   };
                   subEl.textContent = "Melanjutkan antrean...";
                   next();
@@ -1432,9 +1465,10 @@
       var template = document.getElementById("presetTemplate").value.trim() || "{seq}";
       var relPath = document.getElementById("presetRelPath").value.trim();
       var color = document.getElementById("presetColor").value || "";
+      var aeOutputModule = isAE && document.getElementById("presetAeOutputModule") ? document.getElementById("presetAeOutputModule").value : "";
 
-      if (!name || !eprPath) {
-        showStatus("Nama tombol dan file .epr wajib diisi.", "error");
+      if (!name || (!eprPath && !(isAE && aeOutputModule))) {
+        showStatus(isAE ? "Nama tombol dan file .epr (atau Output Module AE) wajib diisi." : "Nama tombol dan file .epr wajib diisi.", "error");
         return;
       }
 
@@ -1461,7 +1495,7 @@
       if (id) {
         config.presets = config.presets.map(function (p) {
           return p.id === id
-            ? { id: id, name: name, category: category, color: color, pinned: !!p.pinned, eprPath: eprPath, ext: ext, template: template, relPath: relPath }
+            ? { id: id, name: name, category: category, color: color, pinned: !!p.pinned, eprPath: eprPath, ext: ext, template: template, relPath: relPath, aeOutputModule: aeOutputModule }
             : p;
         });
       } else {
@@ -1474,7 +1508,8 @@
           eprPath: eprPath,
           ext: ext,
           template: template,
-          relPath: relPath
+          relPath: relPath,
+          aeOutputModule: aeOutputModule
         });
       }
 
@@ -1798,7 +1833,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.70";
+  var CURRENT_VERSION = "1.0.71";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

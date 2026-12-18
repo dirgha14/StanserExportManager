@@ -21,8 +21,9 @@
       <div id="headerDropdown" class="dropdown-menu hidden">
         <button class="dropdown-item" id="btnExportPkg">Export Package (.zip)...</button>
         <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
-        <button class="dropdown-item" id="btnCheckUpdate" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Check Update</button>
-        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.54</div>
+        <button class="dropdown-item" id="btnOpenSettings" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Settings...</button>
+        <button class="dropdown-item" id="btnCheckUpdate">Check Update</button>
+        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.55</div>
         <div id="licSlotsInfo"
           style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
         <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
@@ -284,8 +285,45 @@
       </div>
       <div class="modal-footer" style="flex-wrap:wrap; gap:6px;">
         <button id="btnConflictCancel" class="btn-small">Cancel</button>
+        <button id="btnConflictBackup" class="btn-small">Backup</button>
         <button id="btnConflictNew" class="btn-small">New (_v01)</button>
         <button id="btnConflictReplace" class="btn-primary" style="width:auto; padding:6px 12px;">Replace</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:92%; width:340px;">
+      <div class="modal-header">Settings</div>
+      <div class="modal-body" style="gap:10px;">
+        <div style="background:#181818; border:1px solid #2e2e2e; border-radius:5px; padding:8px;">
+          <div style="font-size:10px; color:#888; text-transform:uppercase; margin-bottom:4px;">Account & License</div>
+          <div id="setUserName" style="font-size:12px; font-weight:600; color:#fff; margin-bottom:4px;">-</div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <span id="setSerialKey" style="font-family:monospace; font-size:11px; color:#aaa;">••••-••••-••••</span>
+            <button id="btnToggleSerial" class="btn-icon" title="Show/Hide Serial" style="padding:2px 6px;">👁</button>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:10px; color:#888; text-transform:uppercase; margin-bottom:4px;">Tombol Konflik File (Ask Every Time)</div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <label class="check-item"><input type="checkbox" id="setShowBackup" checked /><span>Backup</span></label>
+            <label class="check-item"><input type="checkbox" id="setShowNew" checked /><span>New (_vXX)</span></label>
+            <label class="check-item"><input type="checkbox" id="setShowReplace" checked /><span>Replace</span></label>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <div style="font-size:10px; color:#888; text-transform:uppercase;">Preferensi</div>
+          <label class="check-item"><input type="checkbox" id="setPlaySound" checked /><span>Suara notifikasi saat batch selesai</span></label>
+          <label class="check-item"><input type="checkbox" id="setWarnFolder" checked /><span>Peringatan struktur folder project berbeda</span></label>
+          <label class="check-item"><input type="checkbox" id="setAutoUpdate" checked /><span>Otomatis cek update saat panel dibuka</span></label>
+        </div>
+      </div>
+      <div class="modal-footer" style="gap:6px;">
+        <button id="btnSettingsCancel" class="btn-small">Cancel</button>
+        <button id="btnSettingsSave" class="btn-primary" style="width:auto; padding:6px 14px;">Save</button>
       </div>
     </div>
   </div>

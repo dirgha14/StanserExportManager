@@ -38,6 +38,13 @@
     globalSuffix: "",
     dateFormat: "YYMMDD",
     timeFormat: "HH.mm",
+    lastOutputDir: "",
+    showConflictBackup: true,
+    showConflictNew: true,
+    showConflictReplace: true,
+    playBatchSound: true,
+    warnFolderMismatch: true,
+    autoCheckUpdate: true,
     presets: []
   };
 
@@ -596,6 +603,70 @@
     document.getElementById("btnCancelEdit").classList.add("hidden");
   }
 
+  function backupExistingFile(filePath) {
+    var dir = path.dirname(filePath);
+    var ext = path.extname(filePath);
+    var base = path.basename(filePath, ext);
+    var now = new Date();
+    var days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    var dayName = days[now.getDay()];
+    var yy = String(now.getFullYear()).slice(-2);
+    var mm = pad2(now.getMonth() + 1);
+    var dd = pad2(now.getDate());
+    var hh = pad2(now.getHours());
+    var min = pad2(now.getMinutes());
+    var ss = pad2(now.getSeconds());
+
+    var yymmdd = yy + mm + dd;
+    var dateFolder = yymmdd + " (" + dayName + ")";
+    var timeFolder = hh + "_" + min;
+    var suffix = "__BACKUP - " + yymmdd + " (" + hh + "." + min + "." + ss + ")";
+
+    var backupRoot = path.join(dir, "_backup");
+    var destDir = path.join(backupRoot, dateFolder, timeFolder);
+    if (!fs.existsSync(destDir)) {
+      fs.mkdirSync(destDir, { recursive: true });
+    }
+
+    var destPath = path.join(destDir, base + suffix + ext);
+    var stat = fs.statSync(filePath);
+    try {
+      fs.renameSync(filePath, destPath);
+    } catch (e) {
+      fs.copyFileSync(filePath, destPath);
+      fs.unlinkSync(filePath);
+    }
+
+    var realTimeStr = now.getFullYear() + "-" + mm + "-" + dd + " " + hh + ":" + min + ":" + ss;
+    var batchId = "stanser-" + now.getTime();
+    var sep = new Array(81).join("=");
+    var logText =
+      "\n" + sep + "\n" +
+      "[BATCH_START]\n" +
+      "id=" + batchId + "\n" +
+      "timestamp=" + dateFolder + "/" + timeFolder + "\n" +
+      "real_time=" + realTimeStr + "\n" +
+      "day=" + dayName + "\n" +
+      "mode=MOVE\n" +
+      sep + "\n\n" +
+      "[ITEM]\n" +
+      "status=SUCCESS\n" +
+      "original_path=" + filePath + "\n" +
+      "original_name=" + path.basename(filePath) + "\n" +
+      "backup_full_path=" + destPath + "\n" +
+      "ref_backup_path=\n" +
+      "file_size=" + stat.size + "\n" +
+      "mtime=" + Math.floor(stat.mtimeMs / 1000) + "\n\n" +
+      "[BATCH_END]\n" +
+      "total_items=1\n" +
+      "new_count=1\n" +
+      "identical_count=0\n" +
+      sep + "\n\n";
+
+    fs.appendFileSync(path.join(backupRoot, "history.txt"), logText, "utf8");
+    return destPath;
+  }
+
   function getNextVersionInfo(outPath) {
     var dir = path.dirname(outPath);
     var ext = path.extname(outPath);
@@ -673,12 +744,25 @@
           document.getElementById("conflictFileName").textContent =
             "File \"" + path.basename(outPath) + "\" sudah ada di folder tujuan.";
           document.getElementById("btnConflictNew").textContent = "New (" + verInfo.tag + ")";
+          document.getElementById("btnConflictBackup").classList.toggle("hidden", config.showConflictBackup === false);
+          document.getElementById("btnConflictNew").classList.toggle("hidden", config.showConflictNew === false);
+          document.getElementById("btnConflictReplace").classList.toggle("hidden", config.showConflictReplace === false);
           cModal.classList.remove("hidden");
 
           document.getElementById("btnConflictCancel").onclick = function () {
             cModal.classList.add("hidden");
             if (!onDone) showStatus("Export dibatalkan.", "error");
             if (onDone) onDone(false, true);
+          };
+          document.getElementById("btnConflictBackup").onclick = function () {
+            cModal.classList.add("hidden");
+            try {
+              backupExistingFile(outPath);
+              dispatchExport(outPath, true);
+            } catch (err) {
+              if (!onDone) showStatus("Gagal backup file lama: " + err.message, "error");
+              if (onDone) onDone(false);
+            }
           };
           document.getElementById("btnConflictNew").onclick = function () {
             cModal.classList.add("hidden");
@@ -696,7 +780,7 @@
 
       var activeRel = ((preset.relPath || "").trim() || (config.globalRelPath || "").trim());
       var outDir = path.dirname(outPath);
-      if (!skipFolderWarn && activeRel.indexOf("..") !== -1 && !fs.existsSync(outDir)) {
+      if (!skipFolderWarn && config.warnFolderMismatch !== false && activeRel.indexOf("..") !== -1 && !fs.existsSync(outDir)) {
         var upCount = (activeRel.match(/\.\./g) || []).length;
         var fModal = document.getElementById("folderMismatchModal");
         var visEl = document.getElementById("folderMismatchVisual");
@@ -827,6 +911,7 @@
           };
 
           function playDoneSound(hasError) {
+            if (config.playBatchSound === false) return;
             try {
               var execFile = require("child_process").execFile;
               var snd = hasError ? "Exclamation" : "Asterisk";
@@ -1257,7 +1342,68 @@
     });
     document.getElementById("btnCheckUpdate").addEventListener("click", function () {
       dropdown.classList.add("hidden");
-      checkForUpdates(true);
+      if (config.autoCheckUpdate !== false) {
+        checkForUpdates(true);
+      }
+
+      var serialVisible = false;
+      function maskSerial(key) {
+        if (!key) return "Belum teraktivasi";
+        if (key.length <= 4) return "••••";
+        return "••••-••••-" + key.slice(-4);
+      }
+      function getLicenseMeta() {
+        try {
+          if (fs.existsSync(licensePath)) {
+            return JSON.parse(fs.readFileSync(licensePath, "utf8"));
+          }
+        } catch (e) {}
+        return {};
+      }
+
+      document.getElementById("btnOpenSettings").addEventListener("click", function () {
+        document.getElementById("headerDropdown").classList.add("hidden");
+        var lic = getLicenseMeta();
+        var userName = lic.user || lic.name || lic.email || os.userInfo().username || "User";
+        var rawKey = lic.key || lic.licenseKey || "";
+        serialVisible = false;
+        document.getElementById("setUserName").textContent = userName;
+        document.getElementById("setSerialKey").textContent = maskSerial(rawKey);
+        document.getElementById("btnToggleSerial").onclick = function () {
+          serialVisible = !serialVisible;
+          document.getElementById("setSerialKey").textContent = serialVisible ? (rawKey || "Belum teraktivasi") : maskSerial(rawKey);
+        };
+        document.getElementById("setShowBackup").checked = config.showConflictBackup !== false;
+        document.getElementById("setShowNew").checked = config.showConflictNew !== false;
+        document.getElementById("setShowReplace").checked = config.showConflictReplace !== false;
+        document.getElementById("setPlaySound").checked = config.playBatchSound !== false;
+        document.getElementById("setWarnFolder").checked = config.warnFolderMismatch !== false;
+        document.getElementById("setAutoUpdate").checked = config.autoCheckUpdate !== false;
+        document.getElementById("settingsModal").classList.remove("hidden");
+      });
+
+      document.getElementById("btnSettingsCancel").addEventListener("click", function () {
+        document.getElementById("settingsModal").classList.add("hidden");
+      });
+
+      document.getElementById("btnSettingsSave").addEventListener("click", function () {
+        var b = document.getElementById("setShowBackup").checked;
+        var n = document.getElementById("setShowNew").checked;
+        var r = document.getElementById("setShowReplace").checked;
+        if (!b && !n && !r) {
+          showStatus("Minimal 1 tombol konflik harus aktif.", "error");
+          return;
+        }
+        config.showConflictBackup = b;
+        config.showConflictNew = n;
+        config.showConflictReplace = r;
+        config.playBatchSound = document.getElementById("setPlaySound").checked;
+        config.warnFolderMismatch = document.getElementById("setWarnFolder").checked;
+        config.autoCheckUpdate = document.getElementById("setAutoUpdate").checked;
+        saveConfig();
+        document.getElementById("settingsModal").classList.add("hidden");
+        showStatus("Settings tersimpan!", "success");
+      });
     });
     document.getElementById("btnDeactivateLic").addEventListener("click", function () {
       dropdown.classList.add("hidden");
@@ -1402,7 +1548,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.54";
+  var CURRENT_VERSION = "1.0.55";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

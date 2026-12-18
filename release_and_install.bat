@@ -1,4 +1,5 @@
 @echo off
 cd /d "%~dp0"
 echo. | call "%~dp0release.bat"
-call "%~dp0install.bat"
+echo. | call "%~dp0install.bat"
+timeout /t 240

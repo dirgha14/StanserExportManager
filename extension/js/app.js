@@ -661,49 +661,112 @@
       if (selected.length > 1) {
         var modal = document.getElementById("multiSeqModal");
         var listEl = document.getElementById("multiSeqList");
+        var subEl = document.getElementById("multiSeqSubtitle");
+        var progWrap = document.getElementById("multiSeqProgressWrap");
+        var progBar = document.getElementById("multiSeqProgressBar");
+        var btnCancel = document.getElementById("btnMultiSeqCancel");
+        var btnActive = document.getElementById("btnMultiSeqActive");
+        var btnAll = document.getElementById("btnMultiSeqAll");
+
         document.getElementById("multiSeqTitle").textContent = "Export " + selected.length + " Sequence Terpilih?";
+        subEl.textContent = "Terdeteksi beberapa sequence terpilih di Project Panel:";
+        progWrap.classList.add("hidden");
+        progBar.style.width = "0%";
         listEl.innerHTML = selected.map(function (s, idx) {
           return "<div>" + (idx + 1) + ". " + escapeHtml(s.name) + "</div>";
         }).join("");
-        document.getElementById("btnMultiSeqCancel").classList.remove("hidden");
-        document.getElementById("btnMultiSeqActive").classList.remove("hidden");
-        document.getElementById("btnMultiSeqAll").textContent = "Export All (" + selected.length + ")";
+        btnCancel.classList.remove("hidden");
+        btnActive.classList.remove("hidden");
+        btnAll.classList.remove("hidden");
+        btnAll.textContent = "Export All (" + selected.length + ")";
         modal.classList.remove("hidden");
 
-        document.getElementById("btnMultiSeqCancel").onclick = function () {
+        btnCancel.onclick = function () {
           modal.classList.add("hidden");
         };
-        document.getElementById("btnMultiSeqActive").onclick = function () {
+        btnActive.onclick = function () {
           modal.classList.add("hidden");
           executeSingleExport(preset, null);
         };
-        document.getElementById("btnMultiSeqAll").onclick = function () {
-          modal.classList.add("hidden");
-          showStatus("Mengirim " + selected.length + " sequence...", "success");
+        btnAll.onclick = function () {
+          var batchCanceled = false;
+          var states = selected.map(function () { return "pending"; });
           var idx = 0;
           var okCount = 0;
-          var results = [];
+
+          function renderBatchList() {
+            listEl.innerHTML = selected.map(function (s, i) {
+              var st = states[i];
+              var icon = "○ ";
+              var color = "#888";
+              if (st === "running") { icon = "⏳ "; color = "#8ab4f8"; }
+              else if (st === "done") { icon = "✓ "; color = "#6fcf97"; }
+              else if (st === "failed") { icon = "✗ "; color = "#ff8a8a"; }
+              else if (st === "canceled") { icon = "⊘ "; color = "#f2c94c"; }
+              return '<div style="color:' + color + ';">' + icon + escapeHtml(s.name) + "</div>";
+            }).join("");
+          }
+
+          document.getElementById("multiSeqTitle").textContent = "Batch Export (" + selected.length + " Sequence)";
+          subEl.textContent = "Sedang memproses...";
+          progWrap.classList.remove("hidden");
+          progBar.style.width = "0%";
+          btnActive.classList.add("hidden");
+          btnAll.classList.add("hidden");
+          btnCancel.classList.remove("hidden");
+          btnCancel.textContent = "Cancel";
+          btnCancel.onclick = function () {
+            batchCanceled = true;
+            subEl.textContent = "Membatalkan setelah sequence ini selesai...";
+          };
+
+          function playDoneSound(hasError) {
+            try {
+              var execFile = require("child_process").execFile;
+              var snd = hasError ? "Exclamation" : "Asterisk";
+              execFile("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", "[System.Media.SystemSounds]::" + snd + ".Play()"]);
+            } catch (e) {}
+          }
+
           function next() {
-            if (idx >= selected.length) {
-              showStatus("Selesai: " + okCount + "/" + selected.length + " sequence berhasil di-export.", okCount > 0 ? "success" : "error");
-              if (config.mode === "premiere") {
-                document.getElementById("multiSeqTitle").textContent = "Batch Export Selesai (" + okCount + "/" + selected.length + ")";
-                listEl.innerHTML = results.map(function (r) {
-                  return '<div style="color:' + (r.ok ? "#6fcf97" : "#ff8a8a") + ';">' + (r.ok ? "✓ " : "✗ ") + escapeHtml(r.name) + "</div>";
-                }).join("");
-                document.getElementById("btnMultiSeqCancel").classList.add("hidden");
-                document.getElementById("btnMultiSeqActive").classList.add("hidden");
-                document.getElementById("btnMultiSeqAll").textContent = "OK";
-                document.getElementById("btnMultiSeqAll").onclick = function () { modal.classList.add("hidden"); };
-                modal.classList.remove("hidden");
+            if (batchCanceled) {
+              for (var k = idx; k < selected.length; k++) {
+                states[k] = "canceled";
               }
+              renderBatchList();
+              progBar.style.width = "100%";
+              document.getElementById("multiSeqTitle").textContent = "Batch Export Canceled (" + okCount + "/" + selected.length + ")";
+              subEl.textContent = "Proses dibatalkan oleh user.";
+              btnCancel.classList.add("hidden");
+              btnAll.classList.remove("hidden");
+              btnAll.textContent = "OK";
+              btnAll.onclick = function () { modal.classList.add("hidden"); };
+              playDoneSound(true);
               return;
             }
-            var seq = selected[idx++];
-            showStatus("Memproses (" + idx + "/" + selected.length + "): " + seq.name + "...", "success");
+            if (idx >= selected.length) {
+              progBar.style.width = "100%";
+              document.getElementById("multiSeqTitle").textContent = "Batch Export Selesai (" + okCount + "/" + selected.length + ")";
+              subEl.textContent = okCount === selected.length ? "Semua sequence berhasil diproses." : "Selesai dengan beberapa catatan.";
+              btnCancel.classList.add("hidden");
+              btnAll.classList.remove("hidden");
+              btnAll.textContent = "OK";
+              btnAll.onclick = function () { modal.classList.add("hidden"); };
+              playDoneSound(okCount < selected.length);
+              return;
+            }
+
+            var curIdx = idx++;
+            var seq = selected[curIdx];
+            states[curIdx] = "running";
+            renderBatchList();
+            progBar.style.width = Math.round((curIdx / selected.length) * 100) + "%";
+
             executeSingleExport(preset, seq, function (ok) {
+              states[curIdx] = ok ? "done" : "failed";
               if (ok) okCount++;
-              results.push({ name: seq.name, ok: ok });
+              renderBatchList();
+              progBar.style.width = Math.round(((curIdx + 1) / selected.length) * 100) + "%";
               next();
             });
           }
@@ -1166,7 +1229,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.46";
+  var CURRENT_VERSION = "1.0.47";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

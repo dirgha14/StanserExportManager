@@ -5,8 +5,11 @@
 
   var cs = new CSInterface();
   var hostEnv = cs.hostEnvironment || (typeof cs.getHostEnvironment === "function" ? cs.getHostEnvironment() : null);
-  var hostApp = (hostEnv && hostEnv.appName) || "PPRO";
-  var isAE = hostApp === "AEFT";
+  if (typeof hostEnv === "string") {
+    try { hostEnv = JSON.parse(hostEnv); } catch (e) { hostEnv = null; }
+  }
+  var hostApp = (hostEnv && (hostEnv.appName || hostEnv.appId)) || "PPRO";
+  var isAE = /aeft|after\s*effects/i.test(String(hostApp));
   var hostBadgeEl = document.getElementById("hostBadge");
   if (hostBadgeEl) {
     hostBadgeEl.textContent = isAE ? "AE" : "PR";
@@ -1841,7 +1844,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.72";
+  var CURRENT_VERSION = "1.0.73";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

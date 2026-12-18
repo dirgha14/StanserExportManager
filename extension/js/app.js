@@ -61,6 +61,17 @@
       defaultFile: "default_h264_medium.epr"
     },
     {
+      id: "builtin_h264_high",
+      name: "H.264 MP4 - High Quality",
+      category: "Default",
+      ext: ".mp4",
+      template: "{seq}",
+      relPath: "",
+      pinned: false,
+      isBuiltIn: true,
+      defaultFile: "default_h264_high.epr"
+    },
+    {
       id: "builtin_prores_422",
       name: "ProRes 422",
       category: "Default",
@@ -86,8 +97,10 @@
 
   function ensureDefaultPresets() {
     if (!config.presets) config.presets = [];
-    var extRoot = path.resolve(__dirname, "..");
-    var defDir = path.join(extRoot, "default_presets");
+    var defDir = path.join(__dirname, "default_presets");
+    if (!fs.existsSync(defDir)) {
+      defDir = path.join(path.resolve(__dirname, ".."), "default_presets");
+    }
     var changed = false;
     BUILTIN_PRESETS.forEach(function (bp) {
       var eprFull = path.join(defDir, bp.defaultFile);
@@ -1716,7 +1729,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.60";
+  var CURRENT_VERSION = "1.0.61";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

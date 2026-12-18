@@ -536,6 +536,17 @@
   }
 
   function renderManageList() {
+    var dl = document.getElementById("categorySuggestions");
+    if (dl) {
+      var cats = {};
+      (config.presets || []).forEach(function (p) {
+        var c = (p.category || "").trim();
+        if (c && c !== "Default") cats[c] = true;
+      });
+      dl.innerHTML = Object.keys(cats).sort().map(function (c) {
+        return '<option value="' + escapeHtml(c) + '"></option>';
+      }).join("");
+    }
     var container = document.getElementById("managePresetList");
     var searchEl = document.getElementById("manageSearch");
     var query = searchEl ? searchEl.value.trim().toLowerCase() : "";
@@ -1738,7 +1749,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.66";
+  var CURRENT_VERSION = "1.0.67";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

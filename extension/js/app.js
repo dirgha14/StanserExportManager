@@ -4,6 +4,25 @@
   var os = require("os");
 
   var cs = new CSInterface();
+  var hostApp = (cs.hostEnvironment && cs.hostEnvironment.appName) || "PPRO";
+  var isAE = hostApp === "AEFT";
+
+  if (isAE) {
+    var aeHostPath = path.join(cs.getSystemPath(SystemPath.EXTENSION), "jsx", "host_ae.jsx").replace(/\\/g, "/");
+    cs.evalScript('$.evalFile("' + aeHostPath + '")', function () {
+      var directBtn = document.querySelector('#modeToggle .toggle-btn[data-val="premiere"]');
+      if (directBtn) directBtn.textContent = "AE Render Queue";
+      var waSelect = document.getElementById("workAreaSelect");
+      if (waSelect) {
+        var opt0 = waSelect.querySelector('option[value="0"]');
+        if (opt0) opt0.textContent = "Length of Comp";
+        var opt1 = waSelect.querySelector('option[value="1"]');
+        if (opt1) opt1.style.display = "none";
+        if (waSelect.value === "1") waSelect.value = "0";
+      }
+      refreshContext();
+    });
+  }
 
   var configDir = path.join(
     process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"),
@@ -858,7 +877,16 @@
       ctx.sequenceName = prevSeqName;
 
       function dispatchExport(finalOutPath, forceOverwrite) {
-        var payload = {
+        var payload = isAE ? {
+          eprPath: preset.eprPath,
+          outputPath: finalOutPath,
+          mode: config.mode === "premiere" ? "direct" : "ame",
+          range: parseInt(config.workArea, 10) === 2 ? "workarea" : "comp",
+          conflict: forceOverwrite ? "overwrite" : config.conflict,
+          sequenceId: seqOverride ? seqOverride.id : "",
+          sequenceName: seqOverride ? seqOverride.name : "",
+          aeOutputModule: preset.aeOutputModule || ""
+        } : {
           eprPath: preset.eprPath,
           outputPath: finalOutPath,
           mode: config.mode,
@@ -1770,7 +1798,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.69";
+  var CURRENT_VERSION = "1.0.70";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

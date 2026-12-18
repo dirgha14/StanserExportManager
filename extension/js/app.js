@@ -702,6 +702,16 @@
         var visEl = document.getElementById("folderMismatchVisual");
         var cleanTarget = activeRel.replace(/^(\.\.[\\/])+/, "");
         var curProj = ctx.projectPath || ctx.projectDir || "Project belum disimpan";
+        var existingPart = outDir;
+        while (existingPart && !fs.existsSync(existingPart)) {
+          var parentDir = path.dirname(existingPart);
+          if (parentDir === existingPart) break;
+          existingPart = parentDir;
+        }
+        var missingPart = outDir.indexOf(existingPart) === 0 ? outDir.slice(existingPart.length) : "";
+        var pathHtml =
+          '<span style="color:#fff;">' + escapeHtml(existingPart) + '</span>' +
+          (missingPart ? '<span style="color:#ff8a8a; font-weight:600;">' + escapeHtml(missingPart) + '</span>' : '');
         visEl.innerHTML =
           '<div style="background:#181818; border:1px solid #2e2e2e; border-radius:5px; padding:8px;">' +
             '<div style="font-size:10px; color:#888; text-transform:uppercase; margin-bottom:4px;">Aturan Preset</div>' +
@@ -716,8 +726,8 @@
           '<div style="background:#181818; border:1px solid #4a3b18; border-left:3px solid #f2c94c; border-radius:5px; padding:8px;">' +
             '<div style="font-size:10px; color:#f2c94c; text-transform:uppercase; font-weight:600; margin-bottom:5px;">Project Saat Ini</div>' +
             '<div style="font-size:10px; color:#999; margin-bottom:4px; word-break:break-word;">📄 ' + escapeHtml(curProj) + '</div>' +
-            '<div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; font-size:11px; color:#fff; word-break:break-word;">' +
-              '<span>📁 ' + escapeHtml(outDir) + '</span>' +
+            '<div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; font-size:11px; word-break:break-word;">' +
+              '<span>📁 ' + pathHtml + '</span>' +
               '<span style="background:#4a2323; color:#ff8a8a; padding:1px 6px; border-radius:3px; font-size:9px; font-weight:600; white-space:nowrap;">Folder Belum Ada</span>' +
             '</div>' +
           '</div>';
@@ -1383,7 +1393,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.51";
+  var CURRENT_VERSION = "1.0.52";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

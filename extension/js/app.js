@@ -1222,7 +1222,9 @@
       }
       try {
         var execFile = require("child_process").execFile;
-        execFile("cmd.exe", ["/c", "start", "", dir]);
+        var folderTitle = path.basename(dir).replace(/'/g, "''");
+        var psCmd = "Start-Process -FilePath '" + dir.replace(/'/g, "''") + "'; Start-Sleep -Milliseconds 350; (New-Object -ComObject WScript.Shell).AppActivate('" + folderTitle + "') | Out-Null";
+        execFile("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", psCmd]);
       } catch (e) {
         showStatus("Gagal membuka folder: " + e.message, "error");
       }
@@ -1400,7 +1402,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.53";
+  var CURRENT_VERSION = "1.0.54";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

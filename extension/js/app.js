@@ -212,17 +212,6 @@
       } catch (e) {
         ctx = { hasProject: false, hasSequence: false };
       }
-      var seqEl = document.getElementById("seqName");
-      if (ctx.hasSequence) {
-        seqEl.textContent = ctx.sequenceName;
-        seqEl.style.color = "#e6e6e6";
-      } else if (ctx.hasProject) {
-        seqEl.textContent = "(Belum ada sequence aktif)";
-        seqEl.style.color = "#e68619";
-      } else {
-        seqEl.textContent = "(Buka project terlebih dahulu)";
-        seqEl.style.color = "#999";
-      }
       renderExportList();
       if (typeof callback === "function") callback();
     });
@@ -950,7 +939,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.23";
+  var CURRENT_VERSION = "1.0.24";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

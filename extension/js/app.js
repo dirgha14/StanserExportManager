@@ -1088,7 +1088,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.38";
+  var CURRENT_VERSION = "1.0.39";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

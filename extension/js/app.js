@@ -4,22 +4,29 @@
   var os = require("os");
 
   var cs = new CSInterface();
-  var hostEnv = cs.hostEnvironment || (typeof cs.getHostEnvironment === "function" ? cs.getHostEnvironment() : null);
+  var rawEnv = (typeof window.__adobe_cep__ !== "undefined" && typeof window.__adobe_cep__.getHostEnvironment === "function")
+    ? window.__adobe_cep__.getHostEnvironment()
+    : (cs.hostEnvironment || (typeof cs.getHostEnvironment === "function" ? cs.getHostEnvironment() : null));
+  var hostEnv = rawEnv;
   if (typeof hostEnv === "string") {
     try { hostEnv = JSON.parse(hostEnv); } catch (e) { hostEnv = null; }
   }
-  var hostApp = (hostEnv && (hostEnv.appName || hostEnv.appId)) || "PPRO";
-  var isAE = /aeft|after\s*effects/i.test(String(hostApp));
-  var hostBadgeEl = document.getElementById("hostBadge");
-  if (hostBadgeEl) {
-    hostBadgeEl.textContent = isAE ? "AE" : "PR";
-    hostBadgeEl.title = isAE ? "Adobe After Effects (AEFT)" : "Adobe Premiere Pro (PPRO)";
-    hostBadgeEl.style.background = isAE ? "rgba(153,153,255,0.22)" : "rgba(234,119,255,0.18)";
-    hostBadgeEl.style.color = isAE ? "#b8b8ff" : "#ea9eff";
-  }
+  var hostApp = (hostEnv && (hostEnv.appName || hostEnv.appId)) || "";
+  var isAE = /aeft|after\s*effects|afterfx/i.test(String(hostApp));
   var termSeq = isAE ? "Composition" : "Sequence";
   var termSeqLower = isAE ? "composition" : "sequence";
   var termProjExt = isAE ? ".aep" : ".prproj";
+
+  function applyHostBadge() {
+    var hostBadgeEl = document.getElementById("hostBadge");
+    if (hostBadgeEl) {
+      hostBadgeEl.textContent = isAE ? "AE" : "PR";
+      hostBadgeEl.title = isAE ? "Adobe After Effects (AEFT)" : "Adobe Premiere Pro (PPRO)";
+      hostBadgeEl.style.background = isAE ? "rgba(153,153,255,0.22)" : "rgba(234,119,255,0.18)";
+      hostBadgeEl.style.color = isAE ? "#b8b8ff" : "#ea9eff";
+    }
+  }
+  applyHostBadge();
 
   function refreshAETemplates() {
     if (!isAE) return;
@@ -43,24 +50,42 @@
     });
   }
 
+  function activateAEMode() {
+    try {
+      isAE = true;
+      termSeq = "Composition";
+      termSeqLower = "composition";
+      termProjExt = ".aep";
+      applyHostBadge();
+      var extRoot = decodeURIComponent(window.location.pathname).replace(/^\/([A-Za-z]:)/, "$1");
+      var aeHostPath = path.join(path.dirname(extRoot), "jsx", "host_ae.jsx").replace(/\\/g, "/");
+      cs.evalScript('$.evalFile("' + aeHostPath + '")', function () {
+        var directBtn = document.querySelector('#modeToggle .toggle-btn[data-val="premiere"]');
+        if (directBtn) directBtn.textContent = "AE Render Queue";
+        var waSelect = document.getElementById("workAreaSelect");
+        if (waSelect) {
+          var opt0 = waSelect.querySelector('option[value="0"]');
+          if (opt0) opt0.textContent = "Length of Comp";
+          var opt1 = waSelect.querySelector('option[value="1"]');
+          if (opt1) opt1.style.display = "none";
+          if (waSelect.value === "1") waSelect.value = "0";
+        }
+        var aeGroup = document.getElementById("aeOutputModuleGroup");
+        if (aeGroup) aeGroup.classList.remove("hidden");
+        refreshAETemplates();
+        refreshContext();
+      });
+    } catch (e) {}
+  }
+
   if (isAE) {
-    var aeHostPath = path.join(cs.getSystemPath(SystemPath.EXTENSION), "jsx", "host_ae.jsx").replace(/\\/g, "/");
-    cs.evalScript('$.evalFile("' + aeHostPath + '")', function () {
-      var directBtn = document.querySelector('#modeToggle .toggle-btn[data-val="premiere"]');
-      if (directBtn) directBtn.textContent = "AE Render Queue";
-      var waSelect = document.getElementById("workAreaSelect");
-      if (waSelect) {
-        var opt0 = waSelect.querySelector('option[value="0"]');
-        if (opt0) opt0.textContent = "Length of Comp";
-        var opt1 = waSelect.querySelector('option[value="1"]');
-        if (opt1) opt1.style.display = "none";
-        if (waSelect.value === "1") waSelect.value = "0";
-      }
-      var aeGroup = document.getElementById("aeOutputModuleGroup");
-      if (aeGroup) aeGroup.classList.remove("hidden");
-      refreshAETemplates();
-      refreshContext();
-    });
+    activateAEMode();
+  } else {
+    try {
+      cs.evalScript("typeof CompItem !== 'undefined' ? 'AEFT' : 'PPRO'", function (detected) {
+        if (detected === "AEFT") activateAEMode();
+      });
+    } catch (e) {}
   }
 
   var configDir = path.join(
@@ -458,6 +483,18 @@
       if (typeof callback === "function") callback();
     });
   }
+
+  var _lastWakeRefresh = 0;
+  function wakePanelContext() {
+    var now = Date.now();
+    if (now - _lastWakeRefresh < 500) return;
+    _lastWakeRefresh = now;
+    refreshContext();
+  }
+  window.addEventListener("focus", wakePanelContext);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) wakePanelContext();
+  });
 
   function applyPresetColor(el, p) {
     if (p && p.color) {
@@ -907,6 +944,11 @@
 
   function executeSingleExport(preset, seqOverride, onDone, skipFolderWarn) {
     refreshContext(function () {
+      if (isAE && !ctx.projectDir) {
+        showStatus("Project After Effects belum disimpan. Silakan Save (.aep) terlebih dahulu sebelum export.", "error");
+        if (typeof onDone === "function") onDone(false);
+        return;
+      }
       if (!seqOverride && !ctx.hasSequence) {
         showStatus("Tidak ada " + termSeqLower + " aktif untuk di-export.", "error");
         if (onDone) onDone(false);
@@ -1844,7 +1886,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.73";
+  var CURRENT_VERSION = "1.0.74";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

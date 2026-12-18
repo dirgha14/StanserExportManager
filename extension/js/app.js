@@ -203,6 +203,14 @@
     return path.join(outDir, fileName);
   }
 
+  function formatDuration(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    var h = Math.floor(sec / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    var s = sec % 60;
+    return pad2(h) + ":" + pad2(m) + ":" + pad2(s);
+  }
+
   function refreshContext() {
     cs.evalScript("QE_getContext()", function (res) {
       try {
@@ -220,6 +228,21 @@
       } else {
         seqEl.textContent = "(Buka project terlebih dahulu)";
         seqEl.style.color = "#999";
+      }
+
+      var workSel = document.getElementById("workAreaSelect");
+      var durEl = document.getElementById("rangeDurationInfo");
+      if (workSel && workSel.options[0]) {
+        workSel.options[0].textContent = ctx.hasInOut ? "In / Out (Aktif)" : "In / Out (Auto Entire)";
+      }
+      if (durEl) {
+        if (!ctx.hasSequence) {
+          durEl.textContent = "";
+        } else if (String(workSel.value) === "1" && ctx.hasInOut) {
+          durEl.textContent = "Durasi Export: " + formatDuration(ctx.inOutDurSec) + " (In/Out)";
+        } else {
+          durEl.textContent = "Durasi Export: " + formatDuration(ctx.totalDurSec) + " (Entire)";
+        }
       }
       renderExportList();
     });
@@ -945,7 +968,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.17";
+  var CURRENT_VERSION = "1.0.18";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

@@ -23,7 +23,7 @@
         <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
         <button class="dropdown-item" id="btnOpenSettings" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Settings...</button>
         <button class="dropdown-item" id="btnCheckUpdate">Check Update</button>
-        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.67</div>
+        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.68</div>
         <div id="licSlotsInfo"
           style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
         <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
@@ -92,10 +92,10 @@
           <label>Nama Tombol</label>
           <input type="text" id="presetName" placeholder="Contoh: Client MP4 1080p" />
         </div>
-        <div style="flex:1">
+        <div style="flex:1; position:relative;">
           <label>Kategori (Opsional)</label>
-          <input type="text" id="presetCategory" list="categorySuggestions" placeholder="Contoh: Preview / Delivery" />
-          <datalist id="categorySuggestions"></datalist>
+          <input type="text" id="presetCategory" autocomplete="off" placeholder="Contoh: Preview / Delivery" />
+          <div id="categoryDropdown" class="dropdown-menu hidden" style="left:0; right:0; top:100%; max-height:140px; overflow-y:auto;"></div>
         </div>
       </div>
 

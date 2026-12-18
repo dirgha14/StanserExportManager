@@ -536,16 +536,26 @@
   }
 
   function renderManageList() {
-    var dl = document.getElementById("categorySuggestions");
-    if (dl) {
+    var catDrop = document.getElementById("categoryDropdown");
+    if (catDrop) {
       var cats = {};
       (config.presets || []).forEach(function (p) {
         var c = (p.category || "").trim();
         if (c && c !== "Default") cats[c] = true;
       });
-      dl.innerHTML = Object.keys(cats).sort().map(function (c) {
-        return '<option value="' + escapeHtml(c) + '"></option>';
-      }).join("");
+      catDrop.innerHTML = "";
+      Object.keys(cats).sort().forEach(function (c) {
+        var item = document.createElement("button");
+        item.type = "button";
+        item.className = "dropdown-item";
+        item.textContent = c;
+        item.onmousedown = function (e) {
+          e.preventDefault();
+          document.getElementById("presetCategory").value = c;
+          catDrop.classList.add("hidden");
+        };
+        catDrop.appendChild(item);
+      });
     }
     var container = document.getElementById("managePresetList");
     var searchEl = document.getElementById("manageSearch");
@@ -1374,6 +1384,17 @@
     // Save Preset
     renderColorPicker("");
 
+    var catInput = document.getElementById("presetCategory");
+    var catDropEl = document.getElementById("categoryDropdown");
+    if (catInput && catDropEl) {
+      catInput.addEventListener("focus", function () {
+        if (catDropEl.children.length > 0) catDropEl.classList.remove("hidden");
+      });
+      catInput.addEventListener("blur", function () {
+        setTimeout(function () { catDropEl.classList.add("hidden"); }, 150);
+      });
+    }
+
     document.getElementById("btnSavePreset").addEventListener("click", function () {
       var id = document.getElementById("editPresetId").value;
       var name = document.getElementById("presetName").value.trim();
@@ -1749,7 +1770,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.67";
+  var CURRENT_VERSION = "1.0.68";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

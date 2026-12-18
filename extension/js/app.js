@@ -4,8 +4,16 @@
   var os = require("os");
 
   var cs = new CSInterface();
-  var hostApp = (cs.hostEnvironment && cs.hostEnvironment.appName) || "PPRO";
+  var hostEnv = cs.hostEnvironment || (typeof cs.getHostEnvironment === "function" ? cs.getHostEnvironment() : null);
+  var hostApp = (hostEnv && hostEnv.appName) || "PPRO";
   var isAE = hostApp === "AEFT";
+  var hostBadgeEl = document.getElementById("hostBadge");
+  if (hostBadgeEl) {
+    hostBadgeEl.textContent = isAE ? "AE" : "PR";
+    hostBadgeEl.title = isAE ? "Adobe After Effects (AEFT)" : "Adobe Premiere Pro (PPRO)";
+    hostBadgeEl.style.background = isAE ? "rgba(153,153,255,0.22)" : "rgba(234,119,255,0.18)";
+    hostBadgeEl.style.color = isAE ? "#b8b8ff" : "#ea9eff";
+  }
   var termSeq = isAE ? "Composition" : "Sequence";
   var termSeqLower = isAE ? "composition" : "sequence";
   var termProjExt = isAE ? ".aep" : ".prproj";
@@ -1833,7 +1841,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.71";
+  var CURRENT_VERSION = "1.0.72";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

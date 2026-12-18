@@ -511,6 +511,55 @@
     });
   }
 
+  var COLOR_GROUPS = [
+    { name: "Biru", shades: ["#16263a", "#1e3754", "#294a70"] },
+    { name: "Teal", shades: ["#142c2c", "#1c3f3f", "#265454"] },
+    { name: "Hijau", shades: ["#182c1d", "#223f29", "#2d5437"] },
+    { name: "Oranye", shades: ["#332214", "#48301b", "#5e3f23"] },
+    { name: "Ungu", shades: ["#271d36", "#37294d", "#493666"] }
+  ];
+
+  function renderColorPicker(selectedColor) {
+    var wrap = document.getElementById("presetColorPicker");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    document.getElementById("presetColor").value = selectedColor || "";
+
+    var defBtn = document.createElement("button");
+    defBtn.type = "button";
+    defBtn.className = "btn-small";
+    defBtn.textContent = "Default";
+    defBtn.style.padding = "2px 6px";
+    defBtn.style.fontSize = "10px";
+    if (!selectedColor) defBtn.style.borderColor = "#1473e6";
+    defBtn.onclick = function () { renderColorPicker(""); };
+    wrap.appendChild(defBtn);
+
+    COLOR_GROUPS.forEach(function (grp) {
+      var groupEl = document.createElement("div");
+      groupEl.title = grp.name;
+      groupEl.style.display = "flex";
+      groupEl.style.gap = "2px";
+      groupEl.style.padding = "2px";
+      groupEl.style.borderRadius = "4px";
+      groupEl.style.background = "#141414";
+      groupEl.style.border = "1px solid #333";
+      grp.shades.forEach(function (hex) {
+        var sw = document.createElement("button");
+        sw.type = "button";
+        sw.style.width = "14px";
+        sw.style.height = "14px";
+        sw.style.borderRadius = "2px";
+        sw.style.backgroundColor = hex;
+        sw.style.cursor = "pointer";
+        sw.style.border = selectedColor === hex ? "2px solid #fff" : "1px solid rgba(255,255,255,0.15)";
+        sw.onclick = function () { renderColorPicker(hex); };
+        groupEl.appendChild(sw);
+      });
+      wrap.appendChild(groupEl);
+    });
+  }
+
   function startEditPreset(p) {
     var latest = (config.presets || []).find(function (x) { return x.id === p.id; }) || p;
     document.getElementById("formTitle").textContent = "Edit Preset";
@@ -785,54 +834,6 @@
     });
 
     // Save Preset
-    var COLOR_GROUPS = [
-      { name: "Biru", shades: ["#16263a", "#1e3754", "#294a70"] },
-      { name: "Teal", shades: ["#142c2c", "#1c3f3f", "#265454"] },
-      { name: "Hijau", shades: ["#182c1d", "#223f29", "#2d5437"] },
-      { name: "Oranye", shades: ["#332214", "#48301b", "#5e3f23"] },
-      { name: "Ungu", shades: ["#271d36", "#37294d", "#493666"] }
-    ];
-
-    function renderColorPicker(selectedColor) {
-      var wrap = document.getElementById("presetColorPicker");
-      if (!wrap) return;
-      wrap.innerHTML = "";
-      document.getElementById("presetColor").value = selectedColor || "";
-
-      var defBtn = document.createElement("button");
-      defBtn.type = "button";
-      defBtn.className = "btn-small";
-      defBtn.textContent = "Default";
-      defBtn.style.padding = "2px 6px";
-      defBtn.style.fontSize = "10px";
-      if (!selectedColor) defBtn.style.borderColor = "#1473e6";
-      defBtn.onclick = function () { renderColorPicker(""); };
-      wrap.appendChild(defBtn);
-
-      COLOR_GROUPS.forEach(function (grp) {
-        var groupEl = document.createElement("div");
-        groupEl.title = grp.name;
-        groupEl.style.display = "flex";
-        groupEl.style.gap = "2px";
-        groupEl.style.padding = "2px";
-        groupEl.style.borderRadius = "4px";
-        groupEl.style.background = "#141414";
-        groupEl.style.border = "1px solid #333";
-        grp.shades.forEach(function (hex) {
-          var sw = document.createElement("button");
-          sw.type = "button";
-          sw.style.width = "14px";
-          sw.style.height = "14px";
-          sw.style.borderRadius = "2px";
-          sw.style.backgroundColor = hex;
-          sw.style.cursor = "pointer";
-          sw.style.border = selectedColor === hex ? "2px solid #fff" : "1px solid rgba(255,255,255,0.15)";
-          sw.onclick = function () { renderColorPicker(hex); };
-          groupEl.appendChild(sw);
-        });
-        wrap.appendChild(groupEl);
-      });
-    }
     renderColorPicker("");
 
     document.getElementById("btnSavePreset").addEventListener("click", function () {
@@ -1082,7 +1083,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.35";
+  var CURRENT_VERSION = "1.0.36";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

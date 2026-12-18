@@ -18,7 +18,7 @@
       if (fs.existsSync(syncMetaPath)) {
         return (JSON.parse(fs.readFileSync(syncMetaPath, "utf8")).syncFolder || "").trim();
       }
-    } catch (e) {}
+    } catch (e) { }
     return "";
   }
 
@@ -26,7 +26,7 @@
     try {
       if (!fs.existsSync(configDir)) fs.mkdirSync(configDir, { recursive: true });
       fs.writeFileSync(syncMetaPath, JSON.stringify({ syncFolder: folder || "" }), "utf8");
-    } catch (e) {}
+    } catch (e) { }
   }
 
   var defaultConfig = {
@@ -93,7 +93,7 @@
           }
           existingPresets = existing.presets || [];
           fs.copyFileSync(sfCfgPath, path.join(sf, "sync_config.backup.json"));
-        } catch (e) {}
+        } catch (e) { }
       }
       var sfPresets = path.join(sf, "presets");
       if (!fs.existsSync(sfPresets)) fs.mkdirSync(sfPresets, { recursive: true });
@@ -127,7 +127,7 @@
       });
       var payload = Object.assign({}, config, { presets: syncPresets, deletedIds: mergedDeletedIds });
       fs.writeFileSync(path.join(sf, "sync_config.json"), JSON.stringify(payload, null, 2), "utf8");
-    } catch (e) {}
+    } catch (e) { }
   }
 
   function pullFromSyncFolder() {
@@ -580,7 +580,7 @@
       if (typeof renderColorPicker === "function") {
         renderColorPicker(latest.color || "");
       }
-    } catch (e) {}
+    } catch (e) { }
   }
 
   function resetPresetForm() {
@@ -653,6 +653,7 @@
       return;
     }
 
+    showStatus("Memeriksa sequence...", "success");
     cs.evalScript("QE_getSelectedSequences()", function (selRes) {
       var selected = [];
       try { selected = JSON.parse(selRes || "[]"); } catch (e) { selected = []; }
@@ -855,6 +856,7 @@
 
     // Browse Folder helper (Modern Windows Explorer via PowerShell OpenFileDialog)
     function browseFolderToInput(inputId) {
+      showStatus("Please wait...", "success");
       var execFile = require("child_process").execFile;
       var startDir = ctx.projectDir || os.homedir();
       var psScript =
@@ -1047,10 +1049,10 @@
           "?action=deactivate&serial=" + encodeURIComponent(lic.serial || "") +
           "&device=" + encodeURIComponent(os.hostname());
         var execFile = require("child_process").execFile;
-        execFile("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", "Invoke-RestMethod -Uri '" + url.replace(/'/g, "''") + "'"], function () {});
+        execFile("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", "Invoke-RestMethod -Uri '" + url.replace(/'/g, "''") + "'"], function () { });
         fs.unlinkSync(licensePath);
       }
-    } catch (e) {}
+    } catch (e) { }
     checkLicense();
   }
 
@@ -1078,7 +1080,7 @@
     document.getElementById("ctxDeletePreset").onclick = function () {
       menu.classList.add("hidden");
       if (preset.eprPath && preset.eprPath.indexOf(presetsDir) === 0 && fs.existsSync(preset.eprPath)) {
-        try { fs.unlinkSync(preset.eprPath); } catch (e) {}
+        try { fs.unlinkSync(preset.eprPath); } catch (e) { }
       }
       if (!config.deletedIds) config.deletedIds = [];
       if (preset.id && config.deletedIds.indexOf(preset.id) === -1) {
@@ -1105,7 +1107,7 @@
           return;
         }
       }
-    } catch (e) {}
+    } catch (e) { }
 
     modal.classList.remove("hidden");
     var btn = document.getElementById("btnActivate");
@@ -1164,7 +1166,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.44";
+  var CURRENT_VERSION = "1.0.45";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {
@@ -1198,7 +1200,7 @@
           } else if (manual) {
             showStatus("Sudah menggunakan versi terbaru (v" + CURRENT_VERSION + ").", "success");
           }
-        } catch (e) {}
+        } catch (e) { }
       }
 
       function fetchRawFallback() {
@@ -1234,7 +1236,7 @@
       }).on("error", function () {
         fetchRawFallback();
       });
-    } catch (e) {}
+    } catch (e) { }
   }
 
   function runOnlineUpdate(zipUrl) {
@@ -1252,8 +1254,8 @@
       "Copy-Item -Path '" + path.join(tempDir, "extension").replace(/'/g, "''") + "\\*' -Destination '" + extDst.replace(/'/g, "''") + "' -Recurse -Force";
 
     execFile("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", psCmd], function (err) {
-      try { fs.rmSync(tempZip, { force: true }); } catch (e) {}
-      try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (e) {}
+      try { fs.rmSync(tempZip, { force: true }); } catch (e) { }
+      try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (e) { }
       if (err) {
         showStatus("Gagal update: " + err.message, "error");
       } else {
@@ -1402,7 +1404,7 @@
         var psZip =
           "Compress-Archive -Path '" + tempDir.replace(/'/g, "''") + "\\*' -DestinationPath '" + zipDest.replace(/'/g, "''") + "' -Force";
         execFile("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", psZip], function (zErr) {
-          try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (e) {}
+          try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (e) { }
           if (zErr) {
             showStatus("Gagal membuat file .zip: " + zErr.message, "error");
           } else {
@@ -1454,7 +1456,7 @@
             globalLabel: "Timpa Global Setup",
             confirmText: "Import",
             onCancel: function () {
-              try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (e) {}
+              try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (e) { }
             },
             onConfirm: function (selectedPresets, applyGlobal) {
               try {
@@ -1504,13 +1506,13 @@
               } catch (e) {
                 showStatus("Error import paket: " + e.message, "error");
               } finally {
-                try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (e) {}
+                try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (e) { }
               }
             }
           });
         } catch (e) {
           showStatus("Error membaca paket: " + e.message, "error");
-          try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (err) {}
+          try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (err) { }
         }
       });
     });

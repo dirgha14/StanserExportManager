@@ -664,6 +664,8 @@
         listEl.innerHTML = selected.map(function (s, idx) {
           return "<div>" + (idx + 1) + ". " + escapeHtml(s.name) + "</div>";
         }).join("");
+        document.getElementById("btnMultiSeqCancel").classList.remove("hidden");
+        document.getElementById("btnMultiSeqActive").classList.remove("hidden");
         document.getElementById("btnMultiSeqAll").textContent = "Export Semua (" + selected.length + ")";
         modal.classList.remove("hidden");
 
@@ -679,14 +681,28 @@
           showStatus("Mengirim " + selected.length + " sequence...", "success");
           var idx = 0;
           var okCount = 0;
+          var results = [];
           function next() {
             if (idx >= selected.length) {
               showStatus("Selesai: " + okCount + "/" + selected.length + " sequence berhasil di-export.", okCount > 0 ? "success" : "error");
+              if (config.mode === "premiere") {
+                document.getElementById("multiSeqTitle").textContent = "Batch Export Selesai (" + okCount + "/" + selected.length + ")";
+                listEl.innerHTML = results.map(function (r) {
+                  return '<div style="color:' + (r.ok ? "#6fcf97" : "#ff8a8a") + ';">' + (r.ok ? "✓ " : "✗ ") + escapeHtml(r.name) + "</div>";
+                }).join("");
+                document.getElementById("btnMultiSeqCancel").classList.add("hidden");
+                document.getElementById("btnMultiSeqActive").classList.add("hidden");
+                document.getElementById("btnMultiSeqAll").textContent = "OK";
+                document.getElementById("btnMultiSeqAll").onclick = function () { modal.classList.add("hidden"); };
+                modal.classList.remove("hidden");
+              }
               return;
             }
             var seq = selected[idx++];
+            showStatus("Memproses (" + idx + "/" + selected.length + "): " + seq.name + "...", "success");
             executeSingleExport(preset, seq, function (ok) {
               if (ok) okCount++;
+              results.push({ name: seq.name, ok: ok });
               next();
             });
           }
@@ -1148,7 +1164,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.43";
+  var CURRENT_VERSION = "1.0.44";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

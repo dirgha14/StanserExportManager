@@ -304,6 +304,7 @@
         }
       });
       config = Object.assign({}, defaultConfig, remote, { presets: localPresets, deletedIds: mergedDeletedIds });
+      ensureDefaultPresets();
       saveConfig(true);
       return true;
     } catch (e) {
@@ -450,7 +451,9 @@
     config.collapsedCats = config.collapsedCats || {};
 
     Object.keys(groups).forEach(function (catName) {
-      var list = groups[catName];
+      var list = groups[catName].slice().sort(function (a, b) {
+        return (a.name || "").localeCompare(b.name || "");
+      });
       var isCollapsed = (config.collapsedCats[catName] !== false) && !query;
 
       var header = document.createElement("div");
@@ -570,7 +573,9 @@
     config.collapsedManageCats = config.collapsedManageCats || {};
 
     Object.keys(groups).forEach(function (catName) {
-      var list = groups[catName];
+      var list = groups[catName].slice().sort(function (a, b) {
+        return (a.name || "").localeCompare(b.name || "");
+      });
       var isCollapsed = (config.collapsedManageCats[catName] !== false) && !query;
 
       var header = document.createElement("div");
@@ -1729,7 +1734,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.61";
+  var CURRENT_VERSION = "1.0.62";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

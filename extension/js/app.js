@@ -837,7 +837,7 @@
     refreshContext();
 
     window.addEventListener("focus", refreshContext);
-    setInterval(refreshContext, 3000);
+    setInterval(refreshContext, 1000);
     checkLicense();
     checkForUpdates();
   }
@@ -967,7 +967,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.21";
+  var CURRENT_VERSION = "1.0.22";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

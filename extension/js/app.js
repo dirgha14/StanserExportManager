@@ -83,6 +83,18 @@
     var sf = loadSyncFolder();
     if (!sf || !fs.existsSync(sf)) return;
     try {
+      var sfCfgPath = path.join(sf, "sync_config.json");
+      var existingPresets = [];
+      if (fs.existsSync(sfCfgPath)) {
+        try {
+          var existing = JSON.parse(fs.readFileSync(sfCfgPath, "utf8"));
+          if ((existing.presets || []).length > 0 && (config.presets || []).length === 0) {
+            return;
+          }
+          existingPresets = existing.presets || [];
+          fs.copyFileSync(sfCfgPath, path.join(sf, "sync_config.backup.json"));
+        } catch (e) {}
+      }
       var sfPresets = path.join(sf, "presets");
       if (!fs.existsSync(sfPresets)) fs.mkdirSync(sfPresets, { recursive: true });
       var syncPresets = (config.presets || []).map(function (p) {
@@ -96,7 +108,24 @@
         delete copy.eprPath;
         return copy;
       });
-      var payload = Object.assign({}, config, { presets: syncPresets });
+      // Merge preset dari Sync Folder yang belum ada di lokal, dan hormati deletedIds (tombstone)
+      var deletedSet = {};
+      (config.deletedIds || []).forEach(function (id) { deletedSet[id] = true; });
+      (existing.deletedIds || []).forEach(function (id) { deletedSet[id] = true; });
+      var mergedDeletedIds = Object.keys(deletedSet);
+
+      var localIds = {};
+      syncPresets = syncPresets.filter(function (p) {
+        if (p.id && deletedSet[p.id]) return false;
+        if (p.id) localIds[p.id] = true;
+        return true;
+      });
+      existingPresets.forEach(function (ep) {
+        if (ep.id && !localIds[ep.id] && !deletedSet[ep.id]) {
+          syncPresets.push(ep);
+        }
+      });
+      var payload = Object.assign({}, config, { presets: syncPresets, deletedIds: mergedDeletedIds });
       fs.writeFileSync(path.join(sf, "sync_config.json"), JSON.stringify(payload, null, 2), "utf8");
     } catch (e) {}
   }
@@ -111,21 +140,35 @@
     }
     try {
       var remote = JSON.parse(fs.readFileSync(sfCfgPath, "utf8"));
-      if ((remote.updatedAt || 0) <= (config.updatedAt || 0)) return false;
+      var deletedSet = {};
+      (config.deletedIds || []).forEach(function (id) { deletedSet[id] = true; });
+      (remote.deletedIds || []).forEach(function (id) { deletedSet[id] = true; });
+      var mergedDeletedIds = Object.keys(deletedSet);
+
       if (!fs.existsSync(presetsDir)) fs.mkdirSync(presetsDir, { recursive: true });
       var sfPresets = path.join(sf, "presets");
-      var localPresets = (remote.presets || []).map(function (p) {
-        var copy = Object.assign({}, p);
-        if (p.eprFileName) {
-          var src = path.join(sfPresets, p.eprFileName);
-          var dst = path.join(presetsDir, p.eprFileName);
-          if (fs.existsSync(src) && !fs.existsSync(dst)) fs.copyFileSync(src, dst);
-          copy.eprPath = dst;
+      var remoteIds = {};
+      var localPresets = (remote.presets || [])
+        .filter(function (p) { return !(p.id && deletedSet[p.id]); })
+        .map(function (p) {
+          if (p.id) remoteIds[p.id] = true;
+          var copy = Object.assign({}, p);
+          if (p.eprFileName) {
+            var src = path.join(sfPresets, p.eprFileName);
+            var dst = path.join(presetsDir, p.eprFileName);
+            if (fs.existsSync(src) && !fs.existsSync(dst)) fs.copyFileSync(src, dst);
+            copy.eprPath = dst;
+          }
+          delete copy.eprFileName;
+          return copy;
+        });
+      // Pertahankan preset lokal yang belum ada di remote dan tidak dihapus
+      (config.presets || []).forEach(function (lp) {
+        if (lp.id && !remoteIds[lp.id] && !deletedSet[lp.id]) {
+          localPresets.push(lp);
         }
-        delete copy.eprFileName;
-        return copy;
       });
-      config = Object.assign({}, defaultConfig, remote, { presets: localPresets });
+      config = Object.assign({}, defaultConfig, remote, { presets: localPresets, deletedIds: mergedDeletedIds });
       saveConfig(true);
       return true;
     } catch (e) {
@@ -892,6 +935,10 @@
       if (preset.eprPath && preset.eprPath.indexOf(presetsDir) === 0 && fs.existsSync(preset.eprPath)) {
         try { fs.unlinkSync(preset.eprPath); } catch (e) {}
       }
+      if (!config.deletedIds) config.deletedIds = [];
+      if (preset.id && config.deletedIds.indexOf(preset.id) === -1) {
+        config.deletedIds.push(preset.id);
+      }
       config.presets = config.presets.filter(function (x) { return x.id !== preset.id; });
       saveConfig();
       renderExportList();
@@ -972,7 +1019,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.29";
+  var CURRENT_VERSION = "1.0.30";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

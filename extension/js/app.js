@@ -1462,6 +1462,42 @@
       window.scrollTo(0, 0);
     };
 
+    document.getElementById("ctxDuplicatePreset").onclick = function () {
+      menu.classList.add("hidden");
+      var newId = "p_" + Date.now();
+      var existingNames = (config.presets || []).map(function (x) { return x.name; });
+      var baseName = preset.name + " (Copy)";
+      var newName = baseName;
+      var c = 2;
+      while (existingNames.indexOf(newName) !== -1) {
+        newName = preset.name + " (Copy " + c + ")";
+        c++;
+      }
+
+      var newEprPath = preset.eprPath || "";
+      if (newEprPath && fs.existsSync(newEprPath)) {
+        try {
+          if (!fs.existsSync(presetsDir)) fs.mkdirSync(presetsDir, { recursive: true });
+          var origBase = path.basename(newEprPath).replace(/^p_\d+_/, "");
+          var destEpr = path.join(presetsDir, newId + "_" + origBase);
+          fs.copyFileSync(newEprPath, destEpr);
+          newEprPath = destEpr;
+        } catch (err) {}
+      }
+
+      var dup = Object.assign({}, preset, {
+        id: newId,
+        name: newName,
+        pinned: false,
+        eprPath: newEprPath
+      });
+      config.presets.push(dup);
+      saveConfig();
+      renderExportList();
+      renderManageList();
+      showStatus("Preset diduplikasi: " + newName, "success");
+    };
+
     document.getElementById("ctxTogglePin").onclick = function () {
       menu.classList.add("hidden");
       preset.pinned = !preset.pinned;
@@ -1559,7 +1595,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.58";
+  var CURRENT_VERSION = "1.0.59";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

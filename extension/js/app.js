@@ -237,7 +237,7 @@
     var baseDir = ctx.projectDir || os.homedir();
     var presetRel = (preset.relPath || "").trim();
     var globalRel = (config.globalRelPath || "").trim();
-    var rel = presetRel || globalRel;
+    var rel = formatTokens(presetRel || globalRel, preset.name);
     var outDir = rel ? path.resolve(baseDir, rel) : baseDir;
 
     var prefix = formatTokens(config.globalPrefix, preset.name);
@@ -666,31 +666,63 @@
         });
       }
 
-      if (config.conflict === "ask" && fs.existsSync(outPath)) {
-        var verInfo = getNextVersionInfo(outPath);
-        var cModal = document.getElementById("conflictModal");
-        document.getElementById("conflictFileName").textContent =
-          "File \"" + path.basename(outPath) + "\" sudah ada di folder tujuan.";
-        document.getElementById("btnConflictNew").textContent = "New (" + verInfo.tag + ")";
-        cModal.classList.remove("hidden");
+      function checkConflictAndDispatch() {
+        if (config.conflict === "ask" && fs.existsSync(outPath)) {
+          var verInfo = getNextVersionInfo(outPath);
+          var cModal = document.getElementById("conflictModal");
+          document.getElementById("conflictFileName").textContent =
+            "File \"" + path.basename(outPath) + "\" sudah ada di folder tujuan.";
+          document.getElementById("btnConflictNew").textContent = "New (" + verInfo.tag + ")";
+          cModal.classList.remove("hidden");
 
-        document.getElementById("btnConflictCancel").onclick = function () {
-          cModal.classList.add("hidden");
+          document.getElementById("btnConflictCancel").onclick = function () {
+            cModal.classList.add("hidden");
+            if (!onDone) showStatus("Export dibatalkan.", "error");
+            if (onDone) onDone(false);
+          };
+          document.getElementById("btnConflictNew").onclick = function () {
+            cModal.classList.add("hidden");
+            dispatchExport(verInfo.path, false);
+          };
+          document.getElementById("btnConflictReplace").onclick = function () {
+            cModal.classList.add("hidden");
+            dispatchExport(outPath, true);
+          };
+          return;
+        }
+
+        dispatchExport(outPath, config.conflict === "overwrite");
+      }
+
+      var activeRel = ((preset.relPath || "").trim() || (config.globalRelPath || "").trim());
+      var outDir = path.dirname(outPath);
+      if (activeRel.indexOf("..") !== -1 && !fs.existsSync(outDir)) {
+        var upCount = (activeRel.match(/\.\./g) || []).length;
+        var fModal = document.getElementById("folderMismatchModal");
+        var visEl = document.getElementById("folderMismatchVisual");
+        visEl.textContent =
+          "Ekspektasi Preset (dari .prproj):\n" +
+          "📁 Lokasi .prproj\n" +
+          "  ↳ Naik " + upCount + " level → 📁 " + activeRel.replace(/^(\.\.[\\/])+/, "") + "\n\n" +
+          "Kondisi Project Saat Ini:\n" +
+          "📄 " + (ctx.projectPath || ctx.projectDir || "Project belum disimpan") + "\n" +
+          "  ↳ Akan membuat folder di:\n" +
+          "  📁 " + outDir + " (Belum Ada!)";
+        fModal.classList.remove("hidden");
+
+        document.getElementById("btnFolderCancel").onclick = function () {
+          fModal.classList.add("hidden");
           if (!onDone) showStatus("Export dibatalkan.", "error");
           if (onDone) onDone(false);
         };
-        document.getElementById("btnConflictNew").onclick = function () {
-          cModal.classList.add("hidden");
-          dispatchExport(verInfo.path, false);
-        };
-        document.getElementById("btnConflictReplace").onclick = function () {
-          cModal.classList.add("hidden");
-          dispatchExport(outPath, true);
+        document.getElementById("btnFolderProceed").onclick = function () {
+          fModal.classList.add("hidden");
+          checkConflictAndDispatch();
         };
         return;
       }
 
-      dispatchExport(outPath, config.conflict === "overwrite");
+      checkConflictAndDispatch();
     });
   }
 
@@ -1290,7 +1322,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.48";
+  var CURRENT_VERSION = "1.0.49";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

@@ -517,12 +517,16 @@
     document.getElementById("editPresetId").value = latest.id;
     document.getElementById("presetName").value = latest.name || "";
     document.getElementById("presetCategory").value = latest.category || "";
-    renderColorPicker(latest.color || "");
     document.getElementById("presetEpr").value = latest.eprPath || "";
     document.getElementById("presetExt").value = latest.ext || ".mp4";
     document.getElementById("presetTemplate").value = latest.template || "{seq}";
     document.getElementById("presetRelPath").value = latest.relPath || "";
     document.getElementById("btnCancelEdit").classList.remove("hidden");
+    try {
+      if (typeof renderColorPicker === "function") {
+        renderColorPicker(latest.color || "");
+      }
+    } catch (e) {}
   }
 
   function resetPresetForm() {
@@ -1078,7 +1082,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.34";
+  var CURRENT_VERSION = "1.0.35";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

@@ -1342,83 +1342,81 @@
     });
     document.getElementById("btnCheckUpdate").addEventListener("click", function () {
       dropdown.classList.add("hidden");
-      if (config.autoCheckUpdate !== false) {
-        checkForUpdates(true);
-      }
-
-      var serialVisible = false;
-      function maskSerial(key) {
-        if (!key) return "Belum teraktivasi";
-        if (key.length <= 4) return "••••";
-        return "••••-••••-" + key.slice(-4);
-      }
-      function getLicenseMeta() {
-        try {
-          if (fs.existsSync(licensePath)) {
-            return JSON.parse(fs.readFileSync(licensePath, "utf8"));
-          }
-        } catch (e) {}
-        return {};
-      }
-
-      function closeSettingsView() {
-        document.getElementById("tab-settings-view").classList.add("hidden");
-        document.querySelector(".header").classList.remove("hidden");
-        var activeTabBtn = document.querySelector(".tab-btn.active");
-        if (activeTabBtn) activeTabBtn.click();
-      }
-
-      document.getElementById("btnOpenSettings").addEventListener("click", function () {
-        document.getElementById("headerDropdown").classList.add("hidden");
-        var lic = getLicenseMeta();
-        var userName = lic.user || lic.name || lic.email || os.userInfo().username || "User";
-        var rawKey = lic.key || lic.licenseKey || "";
-        serialVisible = false;
-        document.getElementById("setUserName").textContent = userName;
-        document.getElementById("setSerialKey").textContent = maskSerial(rawKey);
-        document.getElementById("btnToggleSerial").onclick = function () {
-          serialVisible = !serialVisible;
-          document.getElementById("setSerialKey").textContent = serialVisible ? (rawKey || "Belum teraktivasi") : maskSerial(rawKey);
-        };
-        document.getElementById("setShowBackup").checked = config.showConflictBackup !== false;
-        document.getElementById("setShowNew").checked = config.showConflictNew !== false;
-        document.getElementById("setShowReplace").checked = config.showConflictReplace !== false;
-        document.getElementById("setPlaySound").checked = config.playBatchSound !== false;
-        document.getElementById("setWarnFolder").checked = config.warnFolderMismatch !== false;
-        document.getElementById("setAutoUpdate").checked = config.autoCheckUpdate !== false;
-
-        document.querySelector(".header").classList.add("hidden");
-        document.getElementById("tab-export").classList.add("hidden");
-        document.getElementById("tab-presets").classList.add("hidden");
-        document.getElementById("tab-settings").classList.add("hidden");
-        document.getElementById("tab-settings-view").classList.remove("hidden");
-      });
-
-      document.getElementById("btnSettingsClose").addEventListener("click", closeSettingsView);
-      document.getElementById("btnSettingsCancel").addEventListener("click", closeSettingsView);
-
-      document.getElementById("btnSettingsSave").addEventListener("click", function () {
-        var b = document.getElementById("setShowBackup").checked;
-        var n = document.getElementById("setShowNew").checked;
-        var r = document.getElementById("setShowReplace").checked;
-        if (!b && !n && !r) {
-          showStatus("Minimal 1 tombol konflik harus aktif.", "error");
-          return;
-        }
-        config.showConflictBackup = b;
-        config.showConflictNew = n;
-        config.showConflictReplace = r;
-        config.playBatchSound = document.getElementById("setPlaySound").checked;
-        config.warnFolderMismatch = document.getElementById("setWarnFolder").checked;
-        config.autoCheckUpdate = document.getElementById("setAutoUpdate").checked;
-        saveConfig();
-        closeSettingsView();
-        showStatus("Settings tersimpan!", "success");
-      });
+      checkForUpdates(true);
     });
     document.getElementById("btnDeactivateLic").addEventListener("click", function () {
       dropdown.classList.add("hidden");
       deactivateLicense();
+    });
+
+    var serialVisible = false;
+    function maskSerial(key) {
+      if (!key) return "Belum teraktivasi";
+      if (key.length <= 4) return "••••";
+      return "••••-••••-" + key.slice(-4);
+    }
+    function getLicenseMeta() {
+      try {
+        if (fs.existsSync(licensePath)) {
+          return JSON.parse(fs.readFileSync(licensePath, "utf8"));
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    function closeSettingsView() {
+      document.getElementById("tab-settings-view").classList.add("hidden");
+      document.querySelector(".header").classList.remove("hidden");
+      var activeTabBtn = document.querySelector(".tab-btn.active");
+      if (activeTabBtn) activeTabBtn.click();
+    }
+
+    document.getElementById("btnOpenSettings").addEventListener("click", function () {
+      document.getElementById("headerDropdown").classList.add("hidden");
+      var lic = getLicenseMeta();
+      var userName = lic.user || lic.name || lic.email || os.userInfo().username || "User";
+      var rawKey = lic.key || lic.licenseKey || "";
+      serialVisible = false;
+      document.getElementById("setUserName").textContent = userName;
+      document.getElementById("setSerialKey").textContent = maskSerial(rawKey);
+      document.getElementById("btnToggleSerial").onclick = function () {
+        serialVisible = !serialVisible;
+        document.getElementById("setSerialKey").textContent = serialVisible ? (rawKey || "Belum teraktivasi") : maskSerial(rawKey);
+      };
+      document.getElementById("setShowBackup").checked = config.showConflictBackup !== false;
+      document.getElementById("setShowNew").checked = config.showConflictNew !== false;
+      document.getElementById("setShowReplace").checked = config.showConflictReplace !== false;
+      document.getElementById("setPlaySound").checked = config.playBatchSound !== false;
+      document.getElementById("setWarnFolder").checked = config.warnFolderMismatch !== false;
+      document.getElementById("setAutoUpdate").checked = config.autoCheckUpdate !== false;
+
+      document.querySelector(".header").classList.add("hidden");
+      document.getElementById("tab-export").classList.add("hidden");
+      document.getElementById("tab-presets").classList.add("hidden");
+      document.getElementById("tab-settings").classList.add("hidden");
+      document.getElementById("tab-settings-view").classList.remove("hidden");
+    });
+
+    document.getElementById("btnSettingsClose").addEventListener("click", closeSettingsView);
+    document.getElementById("btnSettingsCancel").addEventListener("click", closeSettingsView);
+
+    document.getElementById("btnSettingsSave").addEventListener("click", function () {
+      var b = document.getElementById("setShowBackup").checked;
+      var n = document.getElementById("setShowNew").checked;
+      var r = document.getElementById("setShowReplace").checked;
+      if (!b && !n && !r) {
+        showStatus("Minimal 1 tombol konflik harus aktif.", "error");
+        return;
+      }
+      config.showConflictBackup = b;
+      config.showConflictNew = n;
+      config.showConflictReplace = r;
+      config.playBatchSound = document.getElementById("setPlaySound").checked;
+      config.warnFolderMismatch = document.getElementById("setWarnFolder").checked;
+      config.autoCheckUpdate = document.getElementById("setAutoUpdate").checked;
+      saveConfig();
+      closeSettingsView();
+      showStatus("Settings tersimpan!", "success");
     });
 
     pullFromSyncFolder();
@@ -1427,7 +1425,9 @@
 
     window.addEventListener("focus", refreshContext);
     checkLicense();
-    checkForUpdates();
+    if (config.autoCheckUpdate !== false) {
+      checkForUpdates();
+    }
   }
 
   var LICENSE_URL = "https://script.google.com/macros/s/AKfycbztf69rS6LKZitu5-rA1I5P0c7-RW2KDpKuLIkm6jOGpVJuG8Ku91sISeWnXE68GYksaw/exec";
@@ -1559,7 +1559,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.56";
+  var CURRENT_VERSION = "1.0.57";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

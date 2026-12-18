@@ -232,9 +232,6 @@
 
       var workSel = document.getElementById("workAreaSelect");
       var durEl = document.getElementById("rangeDurationInfo");
-      if (workSel && workSel.options[0]) {
-        workSel.options[0].textContent = ctx.hasInOut ? "In / Out (Aktif)" : "In / Out (Auto Entire)";
-      }
       if (durEl) {
         if (!ctx.hasSequence) {
           durEl.textContent = "";
@@ -968,7 +965,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.19";
+  var CURRENT_VERSION = "1.0.20";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

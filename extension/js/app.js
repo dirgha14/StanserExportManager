@@ -134,6 +134,8 @@
   }
 
   function showStatus(msg, type) {
+    var upd = document.getElementById("updateBanner");
+    if (upd) upd.classList.add("hidden");
     var bar = document.getElementById("statusBar");
     bar.textContent = msg;
     bar.className = "status-bar " + (type || "success");
@@ -965,7 +967,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.20";
+  var CURRENT_VERSION = "1.0.21";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

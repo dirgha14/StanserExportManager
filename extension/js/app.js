@@ -48,7 +48,75 @@
     presets: []
   };
 
+  var BUILTIN_PRESETS = [
+    {
+      id: "builtin_h264_medium",
+      name: "H.264 MP4 - Medium Quality",
+      category: "Default",
+      ext: ".mp4",
+      template: "{seq}",
+      relPath: "",
+      pinned: false,
+      isBuiltIn: true,
+      defaultFile: "default_h264_medium.epr"
+    },
+    {
+      id: "builtin_prores_422",
+      name: "ProRes 422",
+      category: "Default",
+      ext: ".mov",
+      template: "{seq}",
+      relPath: "",
+      pinned: false,
+      isBuiltIn: true,
+      defaultFile: "default_prores_422.epr"
+    },
+    {
+      id: "builtin_prores_4444",
+      name: "ProRes 4444",
+      category: "Default",
+      ext: ".mov",
+      template: "{seq}",
+      relPath: "",
+      pinned: false,
+      isBuiltIn: true,
+      defaultFile: "default_prores_4444.epr"
+    }
+  ];
+
+  function ensureDefaultPresets() {
+    if (!config.presets) config.presets = [];
+    var extRoot = path.resolve(__dirname, "..");
+    var defDir = path.join(extRoot, "default_presets");
+    var changed = false;
+    BUILTIN_PRESETS.forEach(function (bp) {
+      var eprFull = path.join(defDir, bp.defaultFile);
+      var existing = config.presets.find(function (p) { return p.id === bp.id; });
+      if (!existing) {
+        config.presets.push({
+          id: bp.id,
+          name: bp.name,
+          category: bp.category,
+          ext: bp.ext,
+          template: bp.template,
+          relPath: bp.relPath,
+          pinned: false,
+          isBuiltIn: true,
+          eprPath: eprFull
+        });
+        changed = true;
+      } else {
+        existing.isBuiltIn = true;
+        existing.category = bp.category;
+        existing.eprPath = eprFull;
+      }
+    });
+    if (changed) saveConfig(true);
+  }
+
   var config = loadConfig();
+  ensureDefaultPresets();
+  syncToAmePresets();
   var ctx = {
     hasProject: false,
     projectDir: "",
@@ -73,6 +141,52 @@
     return Object.assign({}, defaultConfig);
   }
 
+  function syncToAmePresets() {
+    try {
+      var ameRoot = path.join(os.homedir(), "Documents", "Adobe", "Adobe Media Encoder");
+      if (!fs.existsSync(ameRoot)) return;
+      var verDirs = fs.readdirSync(ameRoot);
+      verDirs.forEach(function (ver) {
+        var presetsBase = path.join(ameRoot, ver, "Presets");
+        if (!fs.existsSync(presetsBase)) return;
+        var targetDir = path.join(presetsBase, "StanserExportManager");
+        if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
+
+        var desired = {};
+        (config.presets || []).forEach(function (p) {
+          if (p.eprPath && fs.existsSync(p.eprPath)) {
+            var fname = sanitizeName(p.name || p.id) + ".epr";
+            desired[fname] = p.eprPath;
+          }
+        });
+
+        try {
+          fs.readdirSync(targetDir).forEach(function (f) {
+            if (f.toLowerCase().endsWith(".epr") && !desired[f]) {
+              try { fs.unlinkSync(path.join(targetDir, f)); } catch (e) {}
+            }
+          });
+        } catch (e) {}
+
+        Object.keys(desired).forEach(function (fname) {
+          var src = desired[fname];
+          var dst = path.join(targetDir, fname);
+          try {
+            var copyNeeded = !fs.existsSync(dst);
+            if (!copyNeeded) {
+              var sStat = fs.statSync(src);
+              var dStat = fs.statSync(dst);
+              if (sStat.size !== dStat.size || sStat.mtimeMs > dStat.mtimeMs) {
+                copyNeeded = true;
+              }
+            }
+            if (copyNeeded) fs.copyFileSync(src, dst);
+          } catch (e) {}
+        });
+      });
+    } catch (e) {}
+  }
+
   function saveConfig(skipSyncPush) {
     try {
       if (!fs.existsSync(configDir)) {
@@ -81,6 +195,7 @@
       if (!skipSyncPush) config.updatedAt = Date.now();
       fs.writeFileSync(configPath, JSON.stringify(config, null, 2), "utf8");
       if (!skipSyncPush) pushToSyncFolder();
+      syncToAmePresets();
     } catch (e) {
       showStatus("Gagal menyimpan pengaturan: " + e.message, "error");
     }
@@ -513,8 +628,10 @@
           renderExportList();
         });
 
-        actions.appendChild(btnEdit);
-        actions.appendChild(btnDel);
+        if (!p.isBuiltIn) {
+          actions.appendChild(btnEdit);
+          actions.appendChild(btnDel);
+        }
         item.appendChild(pinBtn);
         item.appendChild(info);
         item.appendChild(actions);
@@ -1455,6 +1572,9 @@
     menu.style.top = Math.min(y, window.innerHeight - 110) + "px";
     menu.classList.remove("hidden");
 
+    document.getElementById("ctxEditPreset").classList.toggle("hidden", !!preset.isBuiltIn);
+    document.getElementById("ctxDeletePreset").classList.toggle("hidden", !!preset.isBuiltIn);
+
     document.getElementById("ctxEditPreset").onclick = function () {
       menu.classList.add("hidden");
       document.querySelector('.tab-btn[data-tab="presets"]').click();
@@ -1489,6 +1609,7 @@
         id: newId,
         name: newName,
         pinned: false,
+        isBuiltIn: false,
         eprPath: newEprPath
       });
       config.presets.push(dup);
@@ -1595,7 +1716,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.59";
+  var CURRENT_VERSION = "1.0.60";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

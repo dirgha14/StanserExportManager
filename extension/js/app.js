@@ -621,19 +621,52 @@
       });
     });
 
+    function syncGlobalInputsFromConfig() {
+      document.getElementById("globalRelPath").value = config.globalRelPath || "";
+      document.getElementById("globalPrefix").value = config.globalPrefix || "";
+      document.getElementById("globalSuffix").value = config.globalSuffix || "";
+      document.getElementById("globalDateFormat").value = config.dateFormat || "YYMMDD";
+      document.getElementById("globalTimeFormat").value = config.timeFormat || "HH.mm";
+    }
+
     document.getElementById("btnSaveGlobal").addEventListener("click", function () {
+      var sf = document.getElementById("syncFolderPath").value.trim();
+      var prevSf = loadSyncFolder();
+      saveSyncFolder(sf);
+
+      if (sf && sf !== prevSf && pullFromSyncFolder()) {
+        syncGlobalInputsFromConfig();
+        renderManageList();
+        renderExportList();
+        showStatus("Tersinkron dari Sync Folder!", "success");
+        return;
+      }
+
       config.globalRelPath = document.getElementById("globalRelPath").value.trim();
       config.globalPrefix = document.getElementById("globalPrefix").value;
       config.globalSuffix = document.getElementById("globalSuffix").value;
       config.dateFormat = document.getElementById("globalDateFormat").value.trim() || "YYMMDD";
       config.timeFormat = document.getElementById("globalTimeFormat").value.trim() || "HH.mm";
-      saveSyncFolder(document.getElementById("syncFolderPath").value.trim());
       saveConfig();
-      if (pullFromSyncFolder()) {
-        renderManageList();
-      }
       renderExportList();
       showStatus("Global setup tersimpan!", "success");
+    });
+
+    document.getElementById("btnSyncNow").addEventListener("click", function () {
+      var sf = document.getElementById("syncFolderPath").value.trim();
+      saveSyncFolder(sf);
+      if (!sf) {
+        showStatus("Pilih Sync Folder terlebih dahulu.", "error");
+        return;
+      }
+      if (pullFromSyncFolder()) {
+        syncGlobalInputsFromConfig();
+        renderManageList();
+        renderExportList();
+        showStatus("Data terbaru berhasil ditarik dari Sync Folder!", "success");
+      } else {
+        showStatus("Sudah versi terbaru (tidak ada perubahan baru).", "success");
+      }
     });
 
     // Browse Folder helper (Modern Windows Explorer via PowerShell OpenFileDialog)
@@ -939,7 +972,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.26";
+  var CURRENT_VERSION = "1.0.27";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

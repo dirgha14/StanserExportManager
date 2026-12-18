@@ -325,9 +325,7 @@
           '<div><div class="preset-name"><span class="ext-badge ext-' +
           escapeHtml(extClean) + '">' + escapeHtml(extClean) + "</span>" +
           escapeHtml(p.name) +
-          '</div><div class="preset-meta">' +
-          escapeHtml(p.template || "{seq}") +
-          (exists ? "" : " • [File .epr tidak ditemukan]") +
+          (exists ? "" : ' <span style="color:#ff8a8a;font-size:10px;">[File .epr tidak ditemukan]</span>') +
           '</div></div><span style="font-size:14px;">▶</span>';
 
         btn.addEventListener("mouseenter", function () {
@@ -435,8 +433,6 @@
           '<div><div class="preset-name"><span class="ext-badge ext-' +
           escapeHtml(extClean) + '">' + escapeHtml(extClean) + "</span>" +
           escapeHtml(p.name) +
-          '</div><div class="preset-meta">' +
-          escapeHtml(p.template || "{seq}") +
           "</div></div>";
 
         var actions = document.createElement("div");
@@ -949,7 +945,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.16";
+  var CURRENT_VERSION = "1.0.17";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

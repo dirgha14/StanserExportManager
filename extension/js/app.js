@@ -205,15 +205,7 @@
     return path.join(outDir, fileName);
   }
 
-  function formatDuration(sec) {
-    sec = Math.max(0, Math.round(sec || 0));
-    var h = Math.floor(sec / 3600);
-    var m = Math.floor((sec % 3600) / 60);
-    var s = sec % 60;
-    return pad2(h) + ":" + pad2(m) + ":" + pad2(s);
-  }
-
-  function refreshContext() {
+  function refreshContext(callback) {
     cs.evalScript("QE_getContext()", function (res) {
       try {
         ctx = JSON.parse(res);
@@ -231,19 +223,8 @@
         seqEl.textContent = "(Buka project terlebih dahulu)";
         seqEl.style.color = "#999";
       }
-
-      var workSel = document.getElementById("workAreaSelect");
-      var durEl = document.getElementById("rangeDurationInfo");
-      if (durEl) {
-        if (!ctx.hasSequence) {
-          durEl.textContent = "";
-        } else if (String(workSel.value) === "1" && ctx.hasInOut) {
-          durEl.textContent = "Durasi Export: " + formatDuration(ctx.inOutDurSec) + " (In/Out)";
-        } else {
-          durEl.textContent = "Durasi Export: " + formatDuration(ctx.totalDurSec) + " (Entire)";
-        }
-      }
       renderExportList();
+      if (typeof callback === "function") callback();
     });
   }
 
@@ -519,42 +500,45 @@
   }
 
   function runExport(preset) {
-    if (!ctx.hasSequence) {
-      showStatus("Tidak ada sequence aktif untuk di-export.", "error");
-      return;
-    }
     if (!fs.existsSync(preset.eprPath)) {
       showStatus("File .epr tidak ditemukan: " + preset.eprPath, "error");
       return;
     }
 
-    var outPath = buildOutputPath(preset);
-    var payload = {
-      eprPath: preset.eprPath,
-      outputPath: outPath,
-      mode: config.mode,
-      workArea: parseInt(config.workArea, 10) || 0,
-      overwrite: config.conflict === "overwrite"
-    };
-
-    showStatus("Memulai export...", "success");
-    var script =
-      "QE_exportSequence(" + JSON.stringify(JSON.stringify(payload)) + ")";
-    cs.evalScript(script, function (res) {
-      try {
-        var r = JSON.parse(res);
-        if (r.ok) {
-          var label =
-            r.mode === "ame"
-              ? "Terkirim ke Media Encoder: "
-              : "Export selesai: ";
-          showStatus(label + path.basename(r.outputPath), "success");
-        } else {
-          showStatus(r.error || "Export gagal.", "error");
-        }
-      } catch (e) {
-        showStatus("Error membaca respon Premiere: " + res, "error");
+    refreshContext(function () {
+      if (!ctx.hasSequence) {
+        showStatus("Tidak ada sequence aktif untuk di-export.", "error");
+        return;
       }
+
+      var outPath = buildOutputPath(preset);
+      var payload = {
+        eprPath: preset.eprPath,
+        outputPath: outPath,
+        mode: config.mode,
+        workArea: parseInt(config.workArea, 10),
+        overwrite: config.conflict === "overwrite"
+      };
+
+      showStatus("Memulai export...", "success");
+      var script =
+        "QE_exportSequence(" + JSON.stringify(JSON.stringify(payload)) + ")";
+      cs.evalScript(script, function (res) {
+        try {
+          var r = JSON.parse(res);
+          if (r.ok) {
+            var label =
+              r.mode === "ame"
+                ? "Terkirim ke Media Encoder: "
+                : "Export selesai: ";
+            showStatus(label + path.basename(r.outputPath), "success");
+          } else {
+            showStatus(r.error || "Export gagal.", "error");
+          }
+        } catch (e) {
+          showStatus("Error membaca respon Premiere: " + res, "error");
+        }
+      });
     });
   }
 
@@ -837,7 +821,6 @@
     refreshContext();
 
     window.addEventListener("focus", refreshContext);
-    setInterval(refreshContext, 1000);
     checkLicense();
     checkForUpdates();
   }
@@ -967,7 +950,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.22";
+  var CURRENT_VERSION = "1.0.23";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

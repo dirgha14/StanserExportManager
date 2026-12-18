@@ -10,7 +10,7 @@
 <body>
   <div class="header">
     <div class="seq-info">
-      <div class="seq-label">Sequence Aktif • <span style="opacity:0.7;">v1.0.22</span></div>
+      <div class="seq-label">Sequence Aktif • <span style="opacity:0.7;">v1.0.23</span></div>
       <div id="seqName" class="seq-name">Memuat...</div>
     </div>
     <div class="header-actions">
@@ -20,15 +20,18 @@
         <button class="dropdown-item" id="btnExportPkg">Export Package (.zip)...</button>
         <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
         <button class="dropdown-item" id="btnCheckUpdate">Check Update</button>
-        <div id="licSlotsInfo" style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
+        <div id="licSlotsInfo"
+          style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
         <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
       </div>
     </div>
   </div>
 
-  <div id="updateBanner" class="card hidden" style="background:rgba(20,115,230,0.18); border-color:#1473e6; display:flex; justify-content:space-between; align-items:center; padding:6px 10px;">
+  <div id="updateBanner" class="card hidden"
+    style="background:rgba(20,115,230,0.18); border-color:#1473e6; display:flex; justify-content:space-between; align-items:center; padding:6px 10px;">
     <span id="updateText" style="font-size:11px; color:#8ab4f8;">Update tersedia!</span>
-    <button id="btnDoUpdate" class="btn-small" style="background:#1473e6; color:#fff; border-color:#1473e6;">Update</button>
+    <button id="btnDoUpdate" class="btn-small"
+      style="background:#1473e6; color:#fff; border-color:#1473e6;">Update</button>
   </div>
   <div id="statusBar" class="status-bar" style="margin-top:0; margin-bottom:10px;"></div>
 
@@ -73,7 +76,6 @@
             </select>
           </div>
         </div>
-        <div id="rangeDurationInfo" style="font-size:10.5px; color:#999; margin-top:4px;"></div>
 
         <div style="margin-top:8px;">
           <label>Preview Output (Contoh)</label>
@@ -185,7 +187,8 @@
         </div>
       </div>
       <div class="token-hint" style="margin-bottom:8px;">
-        Kode: <b>YYYY</b> (2026), <b>YY</b> (26), <b>MM</b> (12), <b>DD</b> (18), <b>HH</b> (19), <b>mm</b> (06), <b>ss</b> (detik)
+        Kode: <b>YYYY</b> (2026), <b>YY</b> (26), <b>MM</b> (12), <b>DD</b> (18), <b>HH</b> (19), <b>mm</b> (06),
+        <b>ss</b> (detik)
       </div>
 
       <div style="margin-bottom:8px;">
@@ -222,7 +225,8 @@
     <div class="modal-box">
       <div id="modalTitle" class="modal-header">Export Package</div>
       <div class="modal-body">
-        <div class="row" style="justify-content:space-between; border-bottom:1px solid #3a3a3a; padding-bottom:6px; margin-bottom:2px;">
+        <div class="row"
+          style="justify-content:space-between; border-bottom:1px solid #3a3a3a; padding-bottom:6px; margin-bottom:2px;">
           <label class="check-item" style="font-weight:600;">
             <input type="checkbox" id="modalSelectAll" checked />
             <span>Pilih Semua</span>
@@ -233,7 +237,8 @@
           </label>
         </div>
         <input type="text" id="modalSearch" placeholder="Cari preset..." style="margin-bottom:2px;" />
-        <div id="modalPresetList" style="display:flex; flex-direction:column; gap:4px; max-height:190px; overflow-y:auto;"></div>
+        <div id="modalPresetList"
+          style="display:flex; flex-direction:column; gap:4px; max-height:190px; overflow-y:auto;"></div>
       </div>
       <div class="modal-footer">
         <button id="btnModalCancel" class="btn-small">Batal</button>
@@ -272,5 +277,3 @@
 </body>
 
 </html>
-
-

@@ -678,7 +678,7 @@
           document.getElementById("btnConflictCancel").onclick = function () {
             cModal.classList.add("hidden");
             if (!onDone) showStatus("Export dibatalkan.", "error");
-            if (onDone) onDone(false);
+            if (onDone) onDone(false, true);
           };
           document.getElementById("btnConflictNew").onclick = function () {
             cModal.classList.add("hidden");
@@ -736,7 +736,7 @@
         document.getElementById("btnFolderCancel").onclick = function () {
           fModal.classList.add("hidden");
           if (!onDone) showStatus("Export dibatalkan.", "error");
-          if (onDone) onDone(false);
+          if (onDone) onDone(false, true);
         };
         document.getElementById("btnFolderProceed").onclick = function () {
           fModal.classList.add("hidden");
@@ -868,7 +868,14 @@
             renderBatchList();
             progBar.style.width = Math.round((curIdx / selected.length) * 100) + "%";
 
-            var cb = function (ok) {
+            var cb = function (ok, userCanceled) {
+              if (userCanceled) {
+                states[curIdx] = "canceled";
+                batchCanceled = true;
+                renderBatchList();
+                next();
+                return;
+              }
               states[curIdx] = ok ? "done" : "failed";
               if (ok) okCount++;
               renderBatchList();
@@ -1393,7 +1400,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.52";
+  var CURRENT_VERSION = "1.0.53";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

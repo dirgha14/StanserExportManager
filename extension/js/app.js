@@ -254,7 +254,8 @@
       return;
     }
 
-    previewEl.textContent = buildOutputPath(filtered[0]);
+    previewEl.textContent = "Arahkan kursor ke preset di bawah untuk melihat preview output";
+    previewEl.style.color = "#888888";
 
     var groups = {};
     var pinnedList = filtered.filter(function (p) { return !!p.pinned; });
@@ -331,10 +332,17 @@
 
         btn.addEventListener("mouseenter", function () {
           previewEl.textContent = buildOutputPath(p);
+          previewEl.style.color = "#8ab4f8";
         });
 
         btn.addEventListener("click", function () {
           runExport(p);
+        });
+
+        btn.addEventListener("contextmenu", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          showPresetContextMenu(e.clientX, e.clientY, p);
         });
 
         item.appendChild(pinBtn);
@@ -778,6 +786,8 @@
     });
     document.addEventListener("click", function () {
       dropdown.classList.add("hidden");
+      var ctxMenu = document.getElementById("presetContextMenu");
+      if (ctxMenu) ctxMenu.classList.add("hidden");
     });
 
     document.getElementById("btnExportPkg").addEventListener("click", function () {
@@ -824,6 +834,39 @@
       }
     } catch (e) {}
     checkLicense();
+  }
+
+  function showPresetContextMenu(x, y, preset) {
+    var menu = document.getElementById("presetContextMenu");
+    menu.style.left = Math.min(x, window.innerWidth - 160) + "px";
+    menu.style.top = Math.min(y, window.innerHeight - 110) + "px";
+    menu.classList.remove("hidden");
+
+    document.getElementById("ctxEditPreset").onclick = function () {
+      menu.classList.add("hidden");
+      document.querySelector('.tab-btn[data-tab="presets"]').click();
+      startEditPreset(preset);
+      window.scrollTo(0, 0);
+    };
+
+    document.getElementById("ctxTogglePin").onclick = function () {
+      menu.classList.add("hidden");
+      preset.pinned = !preset.pinned;
+      saveConfig();
+      renderExportList();
+      renderManageList();
+    };
+
+    document.getElementById("ctxDeletePreset").onclick = function () {
+      menu.classList.add("hidden");
+      if (preset.eprPath && preset.eprPath.indexOf(presetsDir) === 0 && fs.existsSync(preset.eprPath)) {
+        try { fs.unlinkSync(preset.eprPath); } catch (e) {}
+      }
+      config.presets = config.presets.filter(function (x) { return x.id !== preset.id; });
+      saveConfig();
+      renderExportList();
+      renderManageList();
+    };
   }
 
   function checkLicense() {
@@ -899,7 +942,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.14";
+  var CURRENT_VERSION = "1.0.15";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

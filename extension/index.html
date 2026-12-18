@@ -10,7 +10,7 @@
 <body>
   <div class="header">
     <div class="seq-info">
-      <div class="seq-label">Sequence Aktif • <span style="opacity:0.7;">v1.0.14</span></div>
+      <div class="seq-label">Sequence Aktif • <span style="opacity:0.7;">v1.0.15</span></div>
       <div id="seqName" class="seq-name">Memuat...</div>
     </div>
     <div class="header-actions">
@@ -252,6 +252,12 @@
         <button id="btnActivate" class="btn-primary">Aktivasi</button>
       </div>
     </div>
+  </div>
+
+  <div id="presetContextMenu" class="dropdown-menu hidden" style="position:fixed; z-index:400;">
+    <button class="dropdown-item" id="ctxEditPreset">✎ Edit Preset</button>
+    <button class="dropdown-item" id="ctxTogglePin">★ Pin / Unpin</button>
+    <button class="dropdown-item" id="ctxDeletePreset" style="color:#ff8a8a;">✕ Hapus Preset</button>
   </div>
 
   <script src="js/CSInterface.js"></script>

@@ -21,7 +21,7 @@
         <button class="dropdown-item" id="btnExportPkg">Export Package (.zip)...</button>
         <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
         <button class="dropdown-item" id="btnCheckUpdate" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Check Update</button>
-        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.42</div>
+        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.43</div>
         <div id="licSlotsInfo"
           style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
         <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
@@ -239,6 +239,21 @@
       <div class="modal-footer">
         <button id="btnModalCancel" class="btn-small">Batal</button>
         <button id="btnModalConfirm" class="btn-primary" style="width:auto; padding:6px 14px;">Export</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="multiSeqModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div id="multiSeqTitle" class="modal-header">Export Banyak Sequence?</div>
+      <div class="modal-body">
+        <div style="font-size:11px; color:#ccc; margin-bottom:6px;">Terdeteksi beberapa sequence terpilih di Project Panel:</div>
+        <div id="multiSeqList" style="display:flex; flex-direction:column; gap:4px; max-height:160px; overflow-y:auto; font-size:11px; background:#141414; padding:6px; border-radius:4px;"></div>
+      </div>
+      <div class="modal-footer" style="flex-wrap:wrap; gap:6px;">
+        <button id="btnMultiSeqCancel" class="btn-small">Batal</button>
+        <button id="btnMultiSeqActive" class="btn-small">Active Saja</button>
+        <button id="btnMultiSeqAll" class="btn-primary" style="width:auto; padding:6px 12px;">Export Semua</button>
       </div>
     </div>
   </div>

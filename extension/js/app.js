@@ -596,46 +596,106 @@
     document.getElementById("btnCancelEdit").classList.add("hidden");
   }
 
+  function executeSingleExport(preset, seqOverride, onDone) {
+    refreshContext(function () {
+      if (!seqOverride && !ctx.hasSequence) {
+        showStatus("Tidak ada sequence aktif untuk di-export.", "error");
+        if (onDone) onDone(false);
+        return;
+      }
+
+      var prevSeqName = ctx.sequenceName;
+      if (seqOverride && seqOverride.name) {
+        ctx.sequenceName = seqOverride.name;
+      }
+      var outPath = buildOutputPath(preset);
+      ctx.sequenceName = prevSeqName;
+
+      var payload = {
+        eprPath: preset.eprPath,
+        outputPath: outPath,
+        mode: config.mode,
+        workArea: parseInt(config.workArea, 10),
+        overwrite: config.conflict === "overwrite",
+        sequenceNodeId: seqOverride ? seqOverride.nodeId : ""
+      };
+
+      if (!onDone) showStatus("Memulai export...", "success");
+      var script =
+        "QE_exportSequence(" + JSON.stringify(JSON.stringify(payload)) + ")";
+      cs.evalScript(script, function (res) {
+        var ok = false;
+        try {
+          var r = JSON.parse(res);
+          ok = !!r.ok;
+          if (!onDone) {
+            if (r.ok) {
+              var label =
+                r.mode === "ame"
+                  ? "Terkirim ke Media Encoder: "
+                  : "Export selesai: ";
+              showStatus(label + path.basename(r.outputPath), "success");
+            } else {
+              showStatus(r.error || "Export gagal.", "error");
+            }
+          }
+        } catch (e) {
+          if (!onDone) showStatus("Error membaca respon Premiere: " + res, "error");
+        }
+        if (onDone) onDone(ok);
+      });
+    });
+  }
+
   function runExport(preset) {
     if (!fs.existsSync(preset.eprPath)) {
       showStatus("File .epr tidak ditemukan: " + preset.eprPath, "error");
       return;
     }
 
-    refreshContext(function () {
-      if (!ctx.hasSequence) {
-        showStatus("Tidak ada sequence aktif untuk di-export.", "error");
+    cs.evalScript("QE_getSelectedSequences()", function (selRes) {
+      var selected = [];
+      try { selected = JSON.parse(selRes || "[]"); } catch (e) { selected = []; }
+
+      if (selected.length > 1) {
+        var modal = document.getElementById("multiSeqModal");
+        var listEl = document.getElementById("multiSeqList");
+        document.getElementById("multiSeqTitle").textContent = "Export " + selected.length + " Sequence Terpilih?";
+        listEl.innerHTML = selected.map(function (s, idx) {
+          return "<div>" + (idx + 1) + ". " + escapeHtml(s.name) + "</div>";
+        }).join("");
+        document.getElementById("btnMultiSeqAll").textContent = "Export Semua (" + selected.length + ")";
+        modal.classList.remove("hidden");
+
+        document.getElementById("btnMultiSeqCancel").onclick = function () {
+          modal.classList.add("hidden");
+        };
+        document.getElementById("btnMultiSeqActive").onclick = function () {
+          modal.classList.add("hidden");
+          executeSingleExport(preset, null);
+        };
+        document.getElementById("btnMultiSeqAll").onclick = function () {
+          modal.classList.add("hidden");
+          showStatus("Mengirim " + selected.length + " sequence...", "success");
+          var idx = 0;
+          var okCount = 0;
+          function next() {
+            if (idx >= selected.length) {
+              showStatus("Selesai: " + okCount + "/" + selected.length + " sequence berhasil di-export.", okCount > 0 ? "success" : "error");
+              return;
+            }
+            var seq = selected[idx++];
+            executeSingleExport(preset, seq, function (ok) {
+              if (ok) okCount++;
+              next();
+            });
+          }
+          next();
+        };
         return;
       }
 
-      var outPath = buildOutputPath(preset);
-      var payload = {
-        eprPath: preset.eprPath,
-        outputPath: outPath,
-        mode: config.mode,
-        workArea: parseInt(config.workArea, 10),
-        overwrite: config.conflict === "overwrite"
-      };
-
-      showStatus("Memulai export...", "success");
-      var script =
-        "QE_exportSequence(" + JSON.stringify(JSON.stringify(payload)) + ")";
-      cs.evalScript(script, function (res) {
-        try {
-          var r = JSON.parse(res);
-          if (r.ok) {
-            var label =
-              r.mode === "ame"
-                ? "Terkirim ke Media Encoder: "
-                : "Export selesai: ";
-            showStatus(label + path.basename(r.outputPath), "success");
-          } else {
-            showStatus(r.error || "Export gagal.", "error");
-          }
-        } catch (e) {
-          showStatus("Error membaca respon Premiere: " + res, "error");
-        }
-      });
+      executeSingleExport(preset, null);
     });
   }
 
@@ -1088,7 +1148,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.42";
+  var CURRENT_VERSION = "1.0.43";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

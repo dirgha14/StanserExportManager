@@ -17,13 +17,13 @@
     <div class="header-actions" style="padding-bottom:6px;">
       <button id="btnOpenLastFolder" class="btn-icon" title="Buka Folder Output Terakhir" style="display:inline-flex; align-items:center; justify-content:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg></button>
       <button id="btnRefresh" class="btn-icon" title="Refresh Sequence">↻</button>
-      <button id="btnMenu" class="btn-icon" title="Menu">⋮</button>
+      <button id="btnMenu" class="btn-icon" title="Menu" style="font-size:16px; font-weight:bold; padding:2px 8px;">⋮</button>
       <div id="headerDropdown" class="dropdown-menu hidden">
         <button class="dropdown-item" id="btnExportPkg">Export Package (.zip)...</button>
         <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
         <button class="dropdown-item" id="btnOpenSettings" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Settings...</button>
         <button class="dropdown-item" id="btnCheckUpdate">Check Update</button>
-        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.55</div>
+        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.56</div>
         <div id="licSlotsInfo"
           style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
         <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
@@ -292,38 +292,40 @@
     </div>
   </div>
 
-  <div id="settingsModal" class="modal-backdrop hidden">
-    <div class="modal-box" style="max-width:92%; width:340px;">
-      <div class="modal-header">Settings</div>
-      <div class="modal-body" style="gap:10px;">
-        <div style="background:#181818; border:1px solid #2e2e2e; border-radius:5px; padding:8px;">
-          <div style="font-size:10px; color:#888; text-transform:uppercase; margin-bottom:4px;">Account & License</div>
-          <div id="setUserName" style="font-size:12px; font-weight:600; color:#fff; margin-bottom:4px;">-</div>
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-            <span id="setSerialKey" style="font-family:monospace; font-size:11px; color:#aaa;">••••-••••-••••</span>
-            <button id="btnToggleSerial" class="btn-icon" title="Show/Hide Serial" style="padding:2px 6px;">👁</button>
-          </div>
-        </div>
-
-        <div>
-          <div style="font-size:10px; color:#888; text-transform:uppercase; margin-bottom:4px;">Tombol Konflik File (Ask Every Time)</div>
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <label class="check-item"><input type="checkbox" id="setShowBackup" checked /><span>Backup</span></label>
-            <label class="check-item"><input type="checkbox" id="setShowNew" checked /><span>New (_vXX)</span></label>
-            <label class="check-item"><input type="checkbox" id="setShowReplace" checked /><span>Replace</span></label>
-          </div>
-        </div>
-
-        <div style="display:flex; flex-direction:column; gap:6px;">
-          <div style="font-size:10px; color:#888; text-transform:uppercase;">Preferensi</div>
-          <label class="check-item"><input type="checkbox" id="setPlaySound" checked /><span>Suara notifikasi saat batch selesai</span></label>
-          <label class="check-item"><input type="checkbox" id="setWarnFolder" checked /><span>Peringatan struktur folder project berbeda</span></label>
-          <label class="check-item"><input type="checkbox" id="setAutoUpdate" checked /><span>Otomatis cek update saat panel dibuka</span></label>
+  <div id="tab-settings-view" class="hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid #3a3a3a; margin-bottom:10px;">
+      <span style="font-size:13px; font-weight:600; color:#fff;">Settings</span>
+      <button id="btnSettingsClose" class="btn-icon" title="Kembali" style="font-size:14px;">✕</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      <div style="background:#181818; border:1px solid #2e2e2e; border-radius:5px; padding:10px;">
+        <div style="font-size:10px; color:#888; text-transform:uppercase; margin-bottom:4px;">Account & License</div>
+        <div id="setUserName" style="font-size:12px; font-weight:600; color:#fff; margin-bottom:4px;">-</div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <span id="setSerialKey" style="font-family:monospace; font-size:11px; color:#aaa;">••••-••••-••••</span>
+          <button id="btnToggleSerial" class="btn-icon" title="Show/Hide Serial" style="padding:2px 6px;">👁</button>
         </div>
       </div>
-      <div class="modal-footer" style="gap:6px;">
+
+      <div>
+        <div style="font-size:10px; color:#888; text-transform:uppercase; margin-bottom:6px;">Tombol Konflik File (Ask Every Time)</div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <label class="check-item"><input type="checkbox" id="setShowBackup" checked /><span>Backup</span></label>
+          <label class="check-item"><input type="checkbox" id="setShowNew" checked /><span>New (_vXX)</span></label>
+          <label class="check-item"><input type="checkbox" id="setShowReplace" checked /><span>Replace</span></label>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:10px; color:#888; text-transform:uppercase;">Preferensi</div>
+        <label class="check-item"><input type="checkbox" id="setPlaySound" checked /><span>Suara notifikasi saat batch selesai</span></label>
+        <label class="check-item"><input type="checkbox" id="setWarnFolder" checked /><span>Peringatan struktur folder project berbeda</span></label>
+        <label class="check-item"><input type="checkbox" id="setAutoUpdate" checked /><span>Otomatis cek update saat panel dibuka</span></label>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
         <button id="btnSettingsCancel" class="btn-small">Cancel</button>
-        <button id="btnSettingsSave" class="btn-primary" style="width:auto; padding:6px 14px;">Save</button>
+        <button id="btnSettingsSave" class="btn-primary" style="width:auto; padding:6px 16px;">Save</button>
       </div>
     </div>
   </div>

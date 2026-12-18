@@ -1361,6 +1361,13 @@
         return {};
       }
 
+      function closeSettingsView() {
+        document.getElementById("tab-settings-view").classList.add("hidden");
+        document.querySelector(".header").classList.remove("hidden");
+        var activeTabBtn = document.querySelector(".tab-btn.active");
+        if (activeTabBtn) activeTabBtn.click();
+      }
+
       document.getElementById("btnOpenSettings").addEventListener("click", function () {
         document.getElementById("headerDropdown").classList.add("hidden");
         var lic = getLicenseMeta();
@@ -1379,12 +1386,16 @@
         document.getElementById("setPlaySound").checked = config.playBatchSound !== false;
         document.getElementById("setWarnFolder").checked = config.warnFolderMismatch !== false;
         document.getElementById("setAutoUpdate").checked = config.autoCheckUpdate !== false;
-        document.getElementById("settingsModal").classList.remove("hidden");
+
+        document.querySelector(".header").classList.add("hidden");
+        document.getElementById("tab-export").classList.add("hidden");
+        document.getElementById("tab-presets").classList.add("hidden");
+        document.getElementById("tab-settings").classList.add("hidden");
+        document.getElementById("tab-settings-view").classList.remove("hidden");
       });
 
-      document.getElementById("btnSettingsCancel").addEventListener("click", function () {
-        document.getElementById("settingsModal").classList.add("hidden");
-      });
+      document.getElementById("btnSettingsClose").addEventListener("click", closeSettingsView);
+      document.getElementById("btnSettingsCancel").addEventListener("click", closeSettingsView);
 
       document.getElementById("btnSettingsSave").addEventListener("click", function () {
         var b = document.getElementById("setShowBackup").checked;
@@ -1401,7 +1412,7 @@
         config.warnFolderMismatch = document.getElementById("setWarnFolder").checked;
         config.autoCheckUpdate = document.getElementById("setAutoUpdate").checked;
         saveConfig();
-        document.getElementById("settingsModal").classList.add("hidden");
+        closeSettingsView();
         showStatus("Settings tersimpan!", "success");
       });
     });
@@ -1548,7 +1559,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.55";
+  var CURRENT_VERSION = "1.0.56";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

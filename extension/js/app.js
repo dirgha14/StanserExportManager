@@ -200,7 +200,7 @@
 
     Object.keys(groups).forEach(function (catName) {
       var list = groups[catName];
-      var isCollapsed = !!config.collapsedCats[catName] && !query;
+      var isCollapsed = (config.collapsedCats[catName] !== false) && !query;
 
       var header = document.createElement("div");
       header.className = "cat-header";
@@ -208,7 +208,7 @@
         "<span>" + escapeHtml(catName) + " (" + list.length + ")</span>" +
         "<span>" + (isCollapsed ? "▸" : "▾") + "</span>";
       header.addEventListener("click", function () {
-        config.collapsedCats[catName] = !config.collapsedCats[catName];
+        config.collapsedCats[catName] = config.collapsedCats[catName] === false ? true : false;
         saveConfig();
         renderExportList();
       });
@@ -314,7 +314,7 @@
 
     Object.keys(groups).forEach(function (catName) {
       var list = groups[catName];
-      var isCollapsed = !!config.collapsedManageCats[catName] && !query;
+      var isCollapsed = (config.collapsedManageCats[catName] !== false) && !query;
 
       var header = document.createElement("div");
       header.className = "cat-header";
@@ -322,7 +322,7 @@
         "<span>" + escapeHtml(catName) + " (" + list.length + ")</span>" +
         "<span>" + (isCollapsed ? "▸" : "▾") + "</span>";
       header.addEventListener("click", function () {
-        config.collapsedManageCats[catName] = !config.collapsedManageCats[catName];
+        config.collapsedManageCats[catName] = config.collapsedManageCats[catName] === false ? true : false;
         saveConfig();
         renderManageList();
       });
@@ -804,7 +804,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.10";
+  var CURRENT_VERSION = "1.0.11";
   var VERSION_URL = "https://raw.githubusercontent.com/dirgha14/StanserExportManager/main/version.json";
 
   function compareVersions(a, b) {

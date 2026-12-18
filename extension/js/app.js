@@ -512,15 +512,16 @@
   }
 
   function startEditPreset(p) {
+    var latest = (config.presets || []).find(function (x) { return x.id === p.id; }) || p;
     document.getElementById("formTitle").textContent = "Edit Preset";
-    document.getElementById("editPresetId").value = p.id;
-    document.getElementById("presetName").value = p.name;
-    document.getElementById("presetCategory").value = p.category || "";
-    renderColorPicker(p.color || "");
-    document.getElementById("presetEpr").value = p.eprPath;
-    document.getElementById("presetExt").value = p.ext || ".mp4";
-    document.getElementById("presetTemplate").value = p.template || "{seq}";
-    document.getElementById("presetRelPath").value = p.relPath || "";
+    document.getElementById("editPresetId").value = latest.id;
+    document.getElementById("presetName").value = latest.name || "";
+    document.getElementById("presetCategory").value = latest.category || "";
+    renderColorPicker(latest.color || "");
+    document.getElementById("presetEpr").value = latest.eprPath || "";
+    document.getElementById("presetExt").value = latest.ext || ".mp4";
+    document.getElementById("presetTemplate").value = latest.template || "{seq}";
+    document.getElementById("presetRelPath").value = latest.relPath || "";
     document.getElementById("btnCancelEdit").classList.remove("hidden");
   }
 
@@ -1077,7 +1078,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.32";
+  var CURRENT_VERSION = "1.0.33";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

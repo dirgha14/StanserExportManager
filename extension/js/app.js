@@ -804,8 +804,8 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.11";
-  var VERSION_URL = "https://raw.githubusercontent.com/dirgha14/StanserExportManager/main/version.json";
+  var CURRENT_VERSION = "1.0.12";
+  var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {
     var pa = String(a || "0").split(".").map(Number);
@@ -823,7 +823,15 @@
     try {
       if (manual) showStatus("Memeriksa update...", "success");
       var https = require("https");
-      https.get(VERSION_URL + "?t=" + Date.now(), function (res) {
+      var opts = {
+        hostname: "api.github.com",
+        path: "/repos/dirgha14/StanserExportManager/contents/version.json?t=" + Date.now(),
+        headers: {
+          "User-Agent": "StanserExportManager",
+          "Accept": "application/vnd.github.v3.raw"
+        }
+      };
+      https.get(opts, function (res) {
         if (res.statusCode !== 200) {
           if (manual) showStatus("Gagal memeriksa update.", "error");
           return;

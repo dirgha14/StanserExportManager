@@ -21,7 +21,7 @@
         <button class="dropdown-item" id="btnExportPkg">Export Package (.zip)...</button>
         <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
         <button class="dropdown-item" id="btnCheckUpdate" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Check Update</button>
-        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.37</div>
+        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.38</div>
         <div id="licSlotsInfo"
           style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
         <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
@@ -39,19 +39,13 @@
 
   <!-- TAB 1: EXPORT -->
   <div id="tab-export">
-    <div class="card">
-      <div class="row" style="margin-bottom:4px;">
-        <div style="flex:1">
-          <label>Mode Export</label>
-          <div class="toggle-group" id="modeToggle">
-            <button class="toggle-btn active" data-val="ame">Media Encoder</button>
-            <button class="toggle-btn" data-val="premiere">Direct Premiere</button>
-          </div>
+    <div class="card" style="padding:6px; margin-bottom:8px;">
+      <div class="row" style="margin-bottom:0; gap:6px;">
+        <div class="toggle-group" id="modeToggle" style="flex:1;">
+          <button class="toggle-btn active" data-val="ame">Media Encoder</button>
+          <button class="toggle-btn" data-val="premiere">Direct Premiere</button>
         </div>
-      </div>
-
-      <div id="btnToggleAdv" style="font-size:11px; color:#999; cursor:pointer; padding:4px 0; user-select:none;">
-        ⚙ Opsi Export ▸
+        <button id="btnToggleAdv" class="btn-icon" title="Opsi Export (Range & Konflik)" style="padding:5px 8px;">⚙</button>
       </div>
 
       <div id="advOptions" class="hidden" style="margin-top:6px; border-top:1px solid #3a3a3a; padding-top:8px;">
@@ -80,9 +74,6 @@
       </div>
     </div>
 
-    <div class="section-title">
-      <span>Pilih Preset untuk Export</span>
-    </div>
     <input type="text" id="exportSearch" placeholder="Cari preset..." style="margin-bottom:8px;" />
     <div id="exportPresetList" class="preset-list"></div>
   </div>

@@ -23,7 +23,7 @@
         <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
         <button class="dropdown-item" id="btnOpenSettings" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Settings...</button>
         <button class="dropdown-item" id="btnCheckUpdate">Check Update</button>
-        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.64</div>
+        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.65</div>
         <div id="licSlotsInfo"
           style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
         <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
@@ -140,6 +140,12 @@
             placeholder="Kosongkan untuk ikut Global Setup (misal: ../04_PREVIEW)" />
           <button id="btnBrowsePresetFolder" class="btn-small">Browse</button>
         </div>
+        <div class="token-hint" style="display:flex; justify-content:flex-end; gap:4px; margin-top:4px;">
+          <button type="button" class="token-chip" data-target="presetRelPath" data-token="{date}">{date}</button>
+          <button type="button" class="token-chip" data-target="presetRelPath" data-token="{time}">{time}</button>
+          <button type="button" class="token-chip" data-target="presetRelPath" data-token="{seq}">{seq}</button>
+          <button type="button" class="token-chip" data-target="presetRelPath" data-token="{proj}">{proj}</button>
+        </div>
       </div>
 
       <div style="margin-bottom:8px;">
@@ -167,6 +173,12 @@
         <div class="row">
           <input type="text" id="globalRelPath" placeholder="Contoh: ../04_EXPORT atau EXPORT" />
           <button id="btnBrowseGlobalFolder" class="btn-small">Browse</button>
+        </div>
+        <div class="token-hint" style="display:flex; justify-content:flex-end; gap:4px; margin-top:4px;">
+          <button type="button" class="token-chip" data-target="globalRelPath" data-token="{date}">{date}</button>
+          <button type="button" class="token-chip" data-target="globalRelPath" data-token="{time}">{time}</button>
+          <button type="button" class="token-chip" data-target="globalRelPath" data-token="{seq}">{seq}</button>
+          <button type="button" class="token-chip" data-target="globalRelPath" data-token="{proj}">{proj}</button>
         </div>
         <div class="token-hint">Gunakan <b>..</b> untuk naik 1 folder dari lokasi .prproj. Kosongkan untuk folder yang
           sama dengan .prproj.</div>

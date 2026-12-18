@@ -260,6 +260,13 @@
     });
   }
 
+  function applyPresetColor(el, p) {
+    if (p && p.color) {
+      el.style.backgroundColor = p.color;
+      el.style.borderColor = "rgba(255,255,255,0.14)";
+    }
+  }
+
   function renderExportList() {
     var container = document.getElementById("exportPresetList");
     var previewEl = document.getElementById("outputPreview");
@@ -356,10 +363,7 @@
 
         var btn = document.createElement("button");
         btn.className = "preset-btn" + (exists ? "" : " missing");
-        if (p.color) {
-          btn.style.backgroundColor = p.color;
-          btn.style.borderColor = "rgba(255,255,255,0.14)";
-        }
+        applyPresetColor(btn, p);
         btn.innerHTML =
           '<div><div class="preset-name"><span class="ext-badge ext-' +
           escapeHtml(extClean) + '">' + escapeHtml(extClean) + "</span>" +
@@ -467,6 +471,7 @@
 
         var info = document.createElement("div");
         info.className = "preset-btn";
+        applyPresetColor(info, p);
         info.style.cursor = "default";
         info.innerHTML =
           '<div><div class="preset-name"><span class="ext-badge ext-' +
@@ -1083,7 +1088,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.36";
+  var CURRENT_VERSION = "1.0.37";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

@@ -694,6 +694,10 @@
       dropdown.classList.add("hidden");
       importBundle();
     });
+    document.getElementById("btnCheckUpdate").addEventListener("click", function () {
+      dropdown.classList.add("hidden");
+      checkForUpdates(true);
+    });
     document.getElementById("btnDeactivateLic").addEventListener("click", function () {
       dropdown.classList.add("hidden");
       deactivateLicense();
@@ -800,7 +804,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.8";
+  var CURRENT_VERSION = "1.0.9";
   var VERSION_URL = "https://raw.githubusercontent.com/dirgha14/StanserExportManager/main/version.json";
 
   function compareVersions(a, b) {
@@ -815,16 +819,20 @@
     return 0;
   }
 
-  function checkForUpdates() {
+  function checkForUpdates(manual) {
     try {
+      if (manual) showStatus("Memeriksa update...", "success");
       var https = require("https");
       https.get(VERSION_URL + "?t=" + Date.now(), function (res) {
-        if (res.statusCode !== 200) return;
+        if (res.statusCode !== 200) {
+          if (manual) showStatus("Gagal memeriksa update.", "error");
+          return;
+        }
         var body = "";
         res.on("data", function (chunk) { body += chunk; });
         res.on("end", function () {
           try {
-            var info = JSON.parse(body);
+            var info = JSON.parse(body.replace(/^\uFEFF/, ""));
             if (info.version && compareVersions(info.version, CURRENT_VERSION) > 0 && info.zipUrl) {
               var banner = document.getElementById("updateBanner");
               document.getElementById("updateText").textContent = "Update tersedia: v" + info.version;
@@ -832,10 +840,14 @@
               document.getElementById("btnDoUpdate").onclick = function () {
                 runOnlineUpdate(info.zipUrl);
               };
+            } else if (manual) {
+              showStatus("Sudah menggunakan versi terbaru (v" + CURRENT_VERSION + ").", "success");
             }
           } catch (e) {}
         });
-      }).on("error", function () {});
+      }).on("error", function () {
+        if (manual) showStatus("Tidak dapat terhubung ke server update.", "error");
+      });
     } catch (e) {}
   }
 

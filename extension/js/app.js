@@ -1351,7 +1351,7 @@
 
     var serialVisible = false;
     function maskSerial(key) {
-      if (!key) return "Belum teraktivasi";
+      if (!key) return "";
       if (key.length <= 4) return "••••";
       return "••••-••••-" + key.slice(-4);
     }
@@ -1375,13 +1375,13 @@
       document.getElementById("headerDropdown").classList.add("hidden");
       var lic = getLicenseMeta();
       var userName = lic.user || lic.name || lic.email || os.userInfo().username || "User";
-      var rawKey = lic.key || lic.licenseKey || "";
+      var rawKey = lic.serial || lic.key || lic.licenseKey || "";
       serialVisible = false;
       document.getElementById("setUserName").textContent = userName;
       document.getElementById("setSerialKey").textContent = maskSerial(rawKey);
       document.getElementById("btnToggleSerial").onclick = function () {
         serialVisible = !serialVisible;
-        document.getElementById("setSerialKey").textContent = serialVisible ? (rawKey || "Belum teraktivasi") : maskSerial(rawKey);
+        document.getElementById("setSerialKey").textContent = serialVisible ? rawKey : maskSerial(rawKey);
       };
       document.getElementById("setShowBackup").checked = config.showConflictBackup !== false;
       document.getElementById("setShowNew").checked = config.showConflictNew !== false;
@@ -1559,7 +1559,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.57";
+  var CURRENT_VERSION = "1.0.58";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

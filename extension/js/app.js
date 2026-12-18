@@ -611,7 +611,7 @@
     return { path: candidate, tag: finalTag };
   }
 
-  function executeSingleExport(preset, seqOverride, onDone) {
+  function executeSingleExport(preset, seqOverride, onDone, skipFolderWarn) {
     refreshContext(function () {
       if (!seqOverride && !ctx.hasSequence) {
         showStatus("Tidak ada sequence aktif untuk di-export.", "error");
@@ -696,18 +696,31 @@
 
       var activeRel = ((preset.relPath || "").trim() || (config.globalRelPath || "").trim());
       var outDir = path.dirname(outPath);
-      if (activeRel.indexOf("..") !== -1 && !fs.existsSync(outDir)) {
+      if (!skipFolderWarn && activeRel.indexOf("..") !== -1 && !fs.existsSync(outDir)) {
         var upCount = (activeRel.match(/\.\./g) || []).length;
         var fModal = document.getElementById("folderMismatchModal");
         var visEl = document.getElementById("folderMismatchVisual");
-        visEl.textContent =
-          "Ekspektasi Preset (dari .prproj):\n" +
-          "📁 Lokasi .prproj\n" +
-          "  ↳ Naik " + upCount + " level → 📁 " + activeRel.replace(/^(\.\.[\\/])+/, "") + "\n\n" +
-          "Kondisi Project Saat Ini:\n" +
-          "📄 " + (ctx.projectPath || ctx.projectDir || "Project belum disimpan") + "\n" +
-          "  ↳ Akan membuat folder di:\n" +
-          "  📁 " + outDir + " (Belum Ada!)";
+        var cleanTarget = activeRel.replace(/^(\.\.[\\/])+/, "");
+        var curProj = ctx.projectPath || ctx.projectDir || "Project belum disimpan";
+        visEl.innerHTML =
+          '<div style="background:#181818; border:1px solid #2e2e2e; border-radius:5px; padding:8px;">' +
+            '<div style="font-size:10px; color:#888; text-transform:uppercase; margin-bottom:4px;">Aturan Preset</div>' +
+            '<div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; font-size:11px; color:#ddd;">' +
+              '<span>Lokasi .prproj</span>' +
+              '<span style="color:#666;">→</span>' +
+              '<span style="background:#26384d; color:#8ab4f8; padding:2px 6px; border-radius:3px; font-size:10px; font-weight:600;">↑ Naik ' + upCount + ' folder</span>' +
+              '<span style="color:#666;">→</span>' +
+              '<span style="color:#fff; font-weight:600;">📁 ' + escapeHtml(cleanTarget || ".") + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div style="background:#181818; border:1px solid #4a3b18; border-left:3px solid #f2c94c; border-radius:5px; padding:8px;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">' +
+              '<span style="font-size:10px; color:#f2c94c; text-transform:uppercase; font-weight:600;">Project Saat Ini</span>' +
+              '<span style="background:#4a2323; color:#ff8a8a; padding:1px 6px; border-radius:3px; font-size:9px; font-weight:600;">Folder Belum Ada</span>' +
+            '</div>' +
+            '<div style="font-size:10px; color:#999; margin-bottom:4px; word-break:break-word;">📄 ' + escapeHtml(curProj) + '</div>' +
+            '<div style="font-size:11px; color:#fff; word-break:break-word;">📁 ' + escapeHtml(outDir) + '</div>' +
+          '</div>';
         fModal.classList.remove("hidden");
 
         document.getElementById("btnFolderCancel").onclick = function () {
@@ -717,6 +730,9 @@
         };
         document.getElementById("btnFolderProceed").onclick = function () {
           fModal.classList.add("hidden");
+          if (onDone && typeof onDone.onFolderApproved === "function") {
+            onDone.onFolderApproved();
+          }
           checkConflictAndDispatch();
         };
         return;
@@ -769,6 +785,7 @@
         };
         btnAll.onclick = function () {
           var batchCanceled = false;
+          var folderApproved = false;
           var states = selected.map(function () { return "pending"; });
           var idx = 0;
           var okCount = 0;
@@ -841,13 +858,57 @@
             renderBatchList();
             progBar.style.width = Math.round((curIdx / selected.length) * 100) + "%";
 
-            executeSingleExport(preset, seq, function (ok) {
+            var cb = function (ok) {
               states[curIdx] = ok ? "done" : "failed";
               if (ok) okCount++;
               renderBatchList();
               progBar.style.width = Math.round(((curIdx + 1) / selected.length) * 100) + "%";
+
+              if (!ok && config.mode === "premiere" && !batchCanceled && idx < selected.length) {
+                subEl.textContent = "Render berhenti/dibatalkan pada \"" + seq.name + "\". Pilih tindakan:";
+                btnCancel.classList.remove("hidden");
+                btnCancel.textContent = "Stop All";
+                btnActive.classList.remove("hidden");
+                btnActive.textContent = "Retry";
+                btnAll.classList.remove("hidden");
+                btnAll.textContent = "Continue";
+
+                btnCancel.onclick = function () {
+                  btnActive.classList.add("hidden");
+                  btnAll.classList.add("hidden");
+                  batchCanceled = true;
+                  next();
+                };
+                btnActive.onclick = function () {
+                  btnActive.classList.add("hidden");
+                  btnAll.classList.add("hidden");
+                  btnCancel.textContent = "Cancel";
+                  btnCancel.onclick = function () {
+                    batchCanceled = true;
+                    subEl.textContent = "Membatalkan setelah sequence ini selesai...";
+                  };
+                  subEl.textContent = "Mengulang \"" + seq.name + "\"...";
+                  idx = curIdx;
+                  next();
+                };
+                btnAll.onclick = function () {
+                  btnActive.classList.add("hidden");
+                  btnAll.classList.add("hidden");
+                  btnCancel.textContent = "Cancel";
+                  btnCancel.onclick = function () {
+                    batchCanceled = true;
+                    subEl.textContent = "Membatalkan setelah sequence ini selesai...";
+                  };
+                  subEl.textContent = "Melanjutkan antrean...";
+                  next();
+                };
+                return;
+              }
+
               next();
-            });
+            };
+            cb.onFolderApproved = function () { folderApproved = true; };
+            executeSingleExport(preset, seq, cb, folderApproved);
           }
           next();
         };
@@ -1322,7 +1383,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.49";
+  var CURRENT_VERSION = "1.0.50";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

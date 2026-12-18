@@ -688,7 +688,7 @@
     var advBox = document.getElementById("advOptions");
     advBtn.addEventListener("click", function () {
       var isHidden = advBox.classList.toggle("hidden");
-      advBtn.textContent = isHidden ? "⚙ Opsi Export ▸" : "⚙ Opsi Export ▾";
+      advBtn.style.color = isHidden ? "" : "#1473e6";
     });
 
     var workSel = document.getElementById("workAreaSelect");
@@ -1088,7 +1088,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.41";
+  var CURRENT_VERSION = "1.0.42";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

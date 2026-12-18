@@ -8,18 +8,20 @@
 </head>
 
 <body>
-  <div class="header">
-    <div class="seq-info">
-      <div class="seq-name">Stanser Export Manager <span
-          style="font-size:10px; font-weight:400; color:#888;">v1.0.30</span></div>
+  <div class="header" style="padding-bottom:0; margin-bottom:10px; align-items:flex-end;">
+    <div class="tabs" style="border-bottom:none; margin-bottom:0; flex:1;">
+      <button class="tab-btn active" data-tab="export">Export</button>
+      <button class="tab-btn" data-tab="presets">Kelola Preset</button>
+      <button class="tab-btn" data-tab="settings">Global Setup</button>
     </div>
-    <div class="header-actions">
+    <div class="header-actions" style="padding-bottom:6px;">
       <button id="btnRefresh" class="btn-icon" title="Refresh Sequence">↻</button>
       <button id="btnMenu" class="btn-icon" title="Menu">⋮</button>
       <div id="headerDropdown" class="dropdown-menu hidden">
         <button class="dropdown-item" id="btnExportPkg">Export Package (.zip)...</button>
         <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
         <button class="dropdown-item" id="btnCheckUpdate" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Check Update</button>
+        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.31</div>
         <div id="licSlotsInfo"
           style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
         <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
@@ -34,12 +36,6 @@
       style="background:#1473e6; color:#fff; border-color:#1473e6;">Update</button>
   </div>
   <div id="statusBar" class="status-bar" style="margin-bottom:8px;"></div>
-
-  <div class="tabs">
-    <button class="tab-btn active" data-tab="export">Export</button>
-    <button class="tab-btn" data-tab="presets">Kelola Preset</button>
-    <button class="tab-btn" data-tab="settings">Global Setup</button>
-  </div>
 
   <!-- TAB 1: EXPORT -->
   <div id="tab-export">

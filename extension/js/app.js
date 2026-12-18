@@ -694,6 +694,10 @@
       dropdown.classList.add("hidden");
       importBundle();
     });
+    document.getElementById("btnDeactivateLic").addEventListener("click", function () {
+      dropdown.classList.add("hidden");
+      deactivateLicense();
+    });
 
     renderManageList();
     refreshContext();
@@ -707,12 +711,32 @@
   var LICENSE_URL = "https://script.google.com/macros/s/AKfycbztf69rS6LKZitu5-rA1I5P0c7-RW2KDpKuLIkm6jOGpVJuG8Ku91sISeWnXE68GYksaw/exec";
   var licensePath = path.join(configDir, "license.key");
 
+  function deactivateLicense() {
+    try {
+      if (fs.existsSync(licensePath)) {
+        var lic = JSON.parse(fs.readFileSync(licensePath, "utf8"));
+        var url =
+          LICENSE_URL +
+          "?action=deactivate&serial=" + encodeURIComponent(lic.serial || "") +
+          "&device=" + encodeURIComponent(os.hostname());
+        var execFile = require("child_process").execFile;
+        execFile("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", "Invoke-RestMethod -Uri '" + url.replace(/'/g, "''") + "'"], function () {});
+        fs.unlinkSync(licensePath);
+      }
+    } catch (e) {}
+    checkLicense();
+  }
+
   function checkLicense() {
     var modal = document.getElementById("licenseModal");
     try {
       if (fs.existsSync(licensePath)) {
         var lic = JSON.parse(fs.readFileSync(licensePath, "utf8"));
         if (lic && lic.serial && lic.device === os.hostname()) {
+          var slotsEl = document.getElementById("licSlotsInfo");
+          if (slotsEl && lic.used && lic.max) {
+            slotsEl.textContent = "Slots: " + lic.used + "/" + lic.max + " PCs";
+          }
           modal.classList.add("hidden");
           return;
         }
@@ -758,9 +782,12 @@
           var res = JSON.parse(stdout.trim());
           if (res.ok) {
             if (!fs.existsSync(configDir)) fs.mkdirSync(configDir, { recursive: true });
-            fs.writeFileSync(licensePath, JSON.stringify({ serial: serial, user: user, device: device }), "utf8");
+            var licObj = { serial: serial, user: user, device: device, used: res.used || 1, max: res.max || 1 };
+            fs.writeFileSync(licensePath, JSON.stringify(licObj), "utf8");
+            var slotsEl = document.getElementById("licSlotsInfo");
+            if (slotsEl) slotsEl.textContent = "Slots: " + licObj.used + "/" + licObj.max + " PCs";
             modal.classList.add("hidden");
-            showStatus("Lisensi aktif! Selamat menggunakan.", "success");
+            showStatus("Lisensi aktif! (" + licObj.used + "/" + licObj.max + " PCs)", "success");
           } else {
             errEl.textContent = res.msg || "Serial tidak valid.";
             errEl.style.display = "block";
@@ -773,7 +800,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.2";
+  var CURRENT_VERSION = "1.0.3";
   var VERSION_URL = "https://raw.githubusercontent.com/dirgha14/StanserExportManager/main/version.json";
 
   function compareVersions(a, b) {
@@ -1093,5 +1120,6 @@
 
   initUI();
 })();
+
 
 

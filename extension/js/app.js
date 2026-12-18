@@ -473,12 +473,15 @@
 
   function refreshContext(callback) {
     cs.evalScript("QE_getContext()", function (res) {
+      var prevJson = JSON.stringify(ctx);
       try {
         ctx = JSON.parse(res);
       } catch (e) {
         ctx = { hasProject: false, hasSequence: false };
       }
-      renderExportList();
+      if (JSON.stringify(ctx) !== prevJson || typeof callback === "function") {
+        renderExportList();
+      }
       refreshAETemplates();
       if (typeof callback === "function") callback();
     });
@@ -1886,7 +1889,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.74";
+  var CURRENT_VERSION = "1.0.75";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

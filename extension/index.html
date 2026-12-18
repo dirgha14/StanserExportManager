@@ -10,7 +10,7 @@
 <body>
   <div class="header">
     <div class="seq-info">
-      <div class="seq-label">Sequence Aktif • <span style="opacity:0.7;">v1.0.15</span></div>
+      <div class="seq-label">Sequence Aktif • <span style="opacity:0.7;">v1.0.16</span></div>
       <div id="seqName" class="seq-name">Memuat...</div>
     </div>
     <div class="header-actions">
@@ -41,7 +41,7 @@
   <!-- TAB 1: EXPORT -->
   <div id="tab-export">
     <div class="card">
-      <div class="row">
+      <div class="row" style="margin-bottom:4px;">
         <div style="flex:1">
           <label>Mode Export</label>
           <div class="toggle-group" id="modeToggle">
@@ -51,27 +51,33 @@
         </div>
       </div>
 
-      <div class="row">
-        <div style="flex:1">
-          <label>Range</label>
-          <select id="workAreaSelect">
-            <option value="0">Entire Sequence</option>
-            <option value="1">Sequence In / Out</option>
-            <option value="2">Work Area</option>
-          </select>
-        </div>
-        <div style="flex:1">
-          <label>Jika File Sudah Ada</label>
-          <select id="conflictSelect">
-            <option value="increment">Auto Version (_v01)</option>
-            <option value="overwrite">Replace</option>
-          </select>
-        </div>
+      <div id="btnToggleAdv" style="font-size:11px; color:#999; cursor:pointer; padding:4px 0; user-select:none;">
+        ⚙ Opsi Export ▸
       </div>
 
-      <div style="margin-top:8px;">
-        <label>Preview Output (Contoh)</label>
-        <div id="outputPreview" class="preview-box">-</div>
+      <div id="advOptions" class="hidden" style="margin-top:6px; border-top:1px solid #3a3a3a; padding-top:8px;">
+        <div class="row">
+          <div style="flex:1">
+            <label>Range</label>
+            <select id="workAreaSelect">
+              <option value="1">In / Out (Auto Entire)</option>
+              <option value="0">Entire Sequence</option>
+              <option value="2">Work Area</option>
+            </select>
+          </div>
+          <div style="flex:1">
+            <label>Jika File Sudah Ada</label>
+            <select id="conflictSelect">
+              <option value="increment">Auto Version (_v01)</option>
+              <option value="overwrite">Replace</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <label>Preview Output (Contoh)</label>
+          <div id="outputPreview" class="preview-box">-</div>
+        </div>
       </div>
     </div>
 

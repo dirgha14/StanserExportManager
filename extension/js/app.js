@@ -31,7 +31,7 @@
 
   var defaultConfig = {
     mode: "ame",
-    workArea: 0,
+    workArea: 1,
     conflict: "increment",
     globalRelPath: "EXPORT",
     globalPrefix: "",
@@ -585,8 +585,15 @@
     });
 
     // Selects
+    var advBtn = document.getElementById("btnToggleAdv");
+    var advBox = document.getElementById("advOptions");
+    advBtn.addEventListener("click", function () {
+      var isHidden = advBox.classList.toggle("hidden");
+      advBtn.textContent = isHidden ? "⚙ Opsi Export ▸" : "⚙ Opsi Export ▾";
+    });
+
     var workSel = document.getElementById("workAreaSelect");
-    workSel.value = String(config.workArea || 0);
+    workSel.value = String(config.workArea !== undefined ? config.workArea : 1);
     workSel.addEventListener("change", function () {
       config.workArea = parseInt(workSel.value, 10);
       saveConfig();
@@ -942,7 +949,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.15";
+  var CURRENT_VERSION = "1.0.16";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

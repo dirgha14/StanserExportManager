@@ -700,10 +700,80 @@
 
     window.addEventListener("focus", refreshContext);
     setInterval(refreshContext, 3000);
+    checkLicense();
     checkForUpdates();
   }
 
-  var CURRENT_VERSION = "1.0.1";
+  var LICENSE_URL = "https://script.google.com/macros/s/AKfycbztf69rS6LKZitu5-rA1I5P0c7-RW2KDpKuLIkm6jOGpVJuG8Ku91sISeWnXE68GYksaw/exec";
+  var licensePath = path.join(configDir, "license.key");
+
+  function checkLicense() {
+    var modal = document.getElementById("licenseModal");
+    try {
+      if (fs.existsSync(licensePath)) {
+        var lic = JSON.parse(fs.readFileSync(licensePath, "utf8"));
+        if (lic && lic.serial && lic.device === os.hostname()) {
+          modal.classList.add("hidden");
+          return;
+        }
+      }
+    } catch (e) {}
+
+    modal.classList.remove("hidden");
+    var btn = document.getElementById("btnActivate");
+    var errEl = document.getElementById("licError");
+
+    btn.onclick = function () {
+      var user = document.getElementById("licUser").value.trim();
+      var serial = document.getElementById("licSerial").value.trim();
+      if (!user || !serial) {
+        errEl.textContent = "Nama dan Serial Number wajib diisi.";
+        errEl.style.display = "block";
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "Memeriksa...";
+      errEl.style.display = "none";
+
+      var device = os.hostname();
+      var infoStr = "v" + CURRENT_VERSION + " | " + os.platform() + " " + os.release();
+      var url =
+        LICENSE_URL +
+        "?serial=" + encodeURIComponent(serial) +
+        "&user=" + encodeURIComponent(user) +
+        "&device=" + encodeURIComponent(device) +
+        "&info=" + encodeURIComponent(infoStr);
+
+      var execFile = require("child_process").execFile;
+      var psCmd = "(Invoke-RestMethod -Uri '" + url.replace(/'/g, "''") + "') | ConvertTo-Json -Compress";
+      execFile("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", psCmd], function (err, stdout) {
+        btn.disabled = false;
+        btn.textContent = "Aktivasi";
+        if (err || !stdout) {
+          errEl.textContent = "Gagal terhubung ke server aktivasi.";
+          errEl.style.display = "block";
+          return;
+        }
+        try {
+          var res = JSON.parse(stdout.trim());
+          if (res.ok) {
+            if (!fs.existsSync(configDir)) fs.mkdirSync(configDir, { recursive: true });
+            fs.writeFileSync(licensePath, JSON.stringify({ serial: serial, user: user, device: device }), "utf8");
+            modal.classList.add("hidden");
+            showStatus("Lisensi aktif! Selamat menggunakan.", "success");
+          } else {
+            errEl.textContent = res.msg || "Serial tidak valid.";
+            errEl.style.display = "block";
+          }
+        } catch (e) {
+          errEl.textContent = "Respon server tidak valid.";
+          errEl.style.display = "block";
+        }
+      });
+    };
+  }
+
+  var CURRENT_VERSION = "1.0.2";
   var VERSION_URL = "https://raw.githubusercontent.com/dirgha14/StanserExportManager/main/version.json";
 
   function compareVersions(a, b) {
@@ -1023,4 +1093,5 @@
 
   initUI();
 })();
+
 

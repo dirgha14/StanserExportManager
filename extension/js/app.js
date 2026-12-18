@@ -493,7 +493,7 @@
         var btnDel = document.createElement("button");
         btnDel.className = "btn-small danger";
         btnDel.textContent = "✕";
-        btnDel.title = "Hapus";
+        btnDel.title = "Delete";
         btnDel.addEventListener("click", function () {
           if (p.eprPath && p.eprPath.indexOf(presetsDir) === 0 && fs.existsSync(p.eprPath)) {
             try { fs.unlinkSync(p.eprPath); } catch (e) { }
@@ -667,7 +667,7 @@
         }).join("");
         document.getElementById("btnMultiSeqCancel").classList.remove("hidden");
         document.getElementById("btnMultiSeqActive").classList.remove("hidden");
-        document.getElementById("btnMultiSeqAll").textContent = "Export Semua (" + selected.length + ")";
+        document.getElementById("btnMultiSeqAll").textContent = "Export All (" + selected.length + ")";
         modal.classList.remove("hidden");
 
         document.getElementById("btnMultiSeqCancel").onclick = function () {
@@ -1166,7 +1166,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.45";
+  var CURRENT_VERSION = "1.0.46";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

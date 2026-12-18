@@ -11,7 +11,7 @@
   <div class="header" style="padding-bottom:0; margin-bottom:10px; align-items:flex-end;">
     <div class="tabs" style="border-bottom:none; margin-bottom:0; flex:1;">
       <button class="tab-btn active" data-tab="export">Export</button>
-      <button class="tab-btn" data-tab="presets">Kelola Preset</button>
+      <button class="tab-btn" data-tab="presets">Presets</button>
       <button class="tab-btn" data-tab="settings">Global Setup</button>
     </div>
     <div class="header-actions" style="padding-bottom:6px;">
@@ -21,7 +21,7 @@
         <button class="dropdown-item" id="btnExportPkg">Export Package (.zip)...</button>
         <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
         <button class="dropdown-item" id="btnCheckUpdate" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Check Update</button>
-        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.45</div>
+        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.46</div>
         <div id="licSlotsInfo"
           style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
         <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
@@ -146,8 +146,8 @@
       </div>
 
       <div class="row">
-        <button id="btnSavePreset" class="btn-primary">Simpan Preset</button>
-        <button id="btnCancelEdit" class="btn-small hidden">Batal</button>
+        <button id="btnSavePreset" class="btn-primary">Save Preset</button>
+        <button id="btnCancelEdit" class="btn-small hidden">Cancel</button>
       </div>
     </div>
 
@@ -211,7 +211,7 @@
       </div>
 
       <div class="row">
-        <button id="btnSaveGlobal" class="btn-primary" style="flex:1;">Simpan Global Setup</button>
+        <button id="btnSaveGlobal" class="btn-primary" style="flex:1;">Save Global Setup</button>
         <button id="btnSyncNow" class="btn-small" title="Tarik pengaturan & preset terbaru dari Sync Folder">↻ Sync</button>
       </div>
     </div>
@@ -237,7 +237,7 @@
           style="display:flex; flex-direction:column; gap:4px; max-height:190px; overflow-y:auto;"></div>
       </div>
       <div class="modal-footer">
-        <button id="btnModalCancel" class="btn-small">Batal</button>
+        <button id="btnModalCancel" class="btn-small">Cancel</button>
         <button id="btnModalConfirm" class="btn-primary" style="width:auto; padding:6px 14px;">Export</button>
       </div>
     </div>
@@ -251,9 +251,9 @@
         <div id="multiSeqList" style="display:flex; flex-direction:column; gap:4px; max-height:160px; overflow-y:auto; font-size:11px; background:#141414; padding:6px; border-radius:4px;"></div>
       </div>
       <div class="modal-footer" style="flex-wrap:wrap; gap:6px;">
-        <button id="btnMultiSeqCancel" class="btn-small">Batal</button>
-        <button id="btnMultiSeqActive" class="btn-small">Active Saja</button>
-        <button id="btnMultiSeqAll" class="btn-primary" style="width:auto; padding:6px 12px;">Export Semua</button>
+        <button id="btnMultiSeqCancel" class="btn-small">Cancel</button>
+        <button id="btnMultiSeqActive" class="btn-small">Active Only</button>
+        <button id="btnMultiSeqAll" class="btn-primary" style="width:auto; padding:6px 12px;">Export All</button>
       </div>
     </div>
   </div>
@@ -272,7 +272,7 @@
         <div id="licError" style="color:#ff7b7b; font-size:11px; margin-top:4px; display:none;"></div>
       </div>
       <div class="modal-footer">
-        <button id="btnActivate" class="btn-primary">Aktivasi</button>
+        <button id="btnActivate" class="btn-primary">Activate</button>
       </div>
     </div>
   </div>
@@ -280,7 +280,7 @@
   <div id="presetContextMenu" class="dropdown-menu hidden" style="position:fixed; z-index:400;">
     <button class="dropdown-item" id="ctxEditPreset">✎ Edit Preset</button>
     <button class="dropdown-item" id="ctxTogglePin">★ Pin / Unpin</button>
-    <button class="dropdown-item" id="ctxDeletePreset" style="color:#ff8a8a;">✕ Hapus Preset</button>
+    <button class="dropdown-item" id="ctxDeletePreset" style="color:#ff8a8a;">✕ Delete Preset</button>
   </div>
 
   <script src="js/CSInterface.js"></script>

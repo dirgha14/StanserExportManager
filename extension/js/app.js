@@ -708,18 +708,18 @@
             '<div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; font-size:11px; color:#ddd;">' +
               '<span>Lokasi .prproj</span>' +
               '<span style="color:#666;">→</span>' +
-              '<span style="background:#26384d; color:#8ab4f8; padding:2px 6px; border-radius:3px; font-size:10px; font-weight:600;">↑ Naik ' + upCount + ' folder</span>' +
+              '<span style="background:#26384d; color:#8ab4f8; padding:2px 6px; border-radius:3px; font-size:10px; font-weight:600;">▲ Naik ' + upCount + ' folder</span>' +
               '<span style="color:#666;">→</span>' +
               '<span style="color:#fff; font-weight:600;">📁 ' + escapeHtml(cleanTarget || ".") + '</span>' +
             '</div>' +
           '</div>' +
           '<div style="background:#181818; border:1px solid #4a3b18; border-left:3px solid #f2c94c; border-radius:5px; padding:8px;">' +
-            '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">' +
-              '<span style="font-size:10px; color:#f2c94c; text-transform:uppercase; font-weight:600;">Project Saat Ini</span>' +
-              '<span style="background:#4a2323; color:#ff8a8a; padding:1px 6px; border-radius:3px; font-size:9px; font-weight:600;">Folder Belum Ada</span>' +
-            '</div>' +
+            '<div style="font-size:10px; color:#f2c94c; text-transform:uppercase; font-weight:600; margin-bottom:5px;">Project Saat Ini</div>' +
             '<div style="font-size:10px; color:#999; margin-bottom:4px; word-break:break-word;">📄 ' + escapeHtml(curProj) + '</div>' +
-            '<div style="font-size:11px; color:#fff; word-break:break-word;">📁 ' + escapeHtml(outDir) + '</div>' +
+            '<div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; font-size:11px; color:#fff; word-break:break-word;">' +
+              '<span>📁 ' + escapeHtml(outDir) + '</span>' +
+              '<span style="background:#4a2323; color:#ff8a8a; padding:1px 6px; border-radius:3px; font-size:9px; font-weight:600; white-space:nowrap;">Folder Belum Ada</span>' +
+            '</div>' +
           '</div>';
         fModal.classList.remove("hidden");
 
@@ -1383,7 +1383,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.50";
+  var CURRENT_VERSION = "1.0.51";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

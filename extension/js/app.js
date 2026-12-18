@@ -318,6 +318,10 @@
     var bar = document.getElementById("statusBar");
     bar.textContent = msg;
     bar.className = "status-bar " + (type || "success");
+    bar.onclick = function () {
+      bar.className = "status-bar";
+      clearTimeout(bar._timer);
+    };
     clearTimeout(bar._timer);
     bar._timer = setTimeout(function () {
       bar.className = "status-bar";
@@ -1734,7 +1738,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.62";
+  var CURRENT_VERSION = "1.0.63";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

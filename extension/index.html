@@ -10,7 +10,7 @@
 <body>
   <div class="header">
     <div class="seq-info">
-      <div class="seq-label">Sequence Aktif • <span style="opacity:0.7;">v1.0.13</span></div>
+      <div class="seq-label">Sequence Aktif • <span style="opacity:0.7;">v1.0.14</span></div>
       <div id="seqName" class="seq-name">Memuat...</div>
     </div>
     <div class="header-actions">
@@ -197,6 +197,14 @@
         <span class="token-pill" data-target="globalSuffix" data-token="{time}">{time}</span>
         <span class="token-pill" data-target="globalSuffix" data-token="{seq}">{seq}</span>
         <span class="token-pill" data-target="globalSuffix" data-token="{proj}">{proj}</span>
+      </div>
+
+      <div style="margin-bottom:8px;">
+        <label>Sync Folder (Opsional, untuk Sync antar PC)</label>
+        <div class="row">
+          <input type="text" id="syncFolderPath" placeholder="Pilih folder bersama (Server / Drive)..." />
+          <button id="btnBrowseSyncFolder" class="btn-small">Browse</button>
+        </div>
       </div>
 
       <button id="btnSaveGlobal" class="btn-primary">Simpan Global Setup</button>

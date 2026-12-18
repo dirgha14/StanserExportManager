@@ -11,6 +11,23 @@
   );
   var presetsDir = path.join(configDir, "presets");
   var configPath = path.join(configDir, "config.json");
+  var syncMetaPath = path.join(configDir, "sync.json");
+
+  function loadSyncFolder() {
+    try {
+      if (fs.existsSync(syncMetaPath)) {
+        return (JSON.parse(fs.readFileSync(syncMetaPath, "utf8")).syncFolder || "").trim();
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  function saveSyncFolder(folder) {
+    try {
+      if (!fs.existsSync(configDir)) fs.mkdirSync(configDir, { recursive: true });
+      fs.writeFileSync(syncMetaPath, JSON.stringify({ syncFolder: folder || "" }), "utf8");
+    } catch (e) {}
+  }
 
   var defaultConfig = {
     mode: "ame",
@@ -49,14 +66,70 @@
     return Object.assign({}, defaultConfig);
   }
 
-  function saveConfig() {
+  function saveConfig(skipSyncPush) {
     try {
       if (!fs.existsSync(configDir)) {
         fs.mkdirSync(configDir, { recursive: true });
       }
+      if (!skipSyncPush) config.updatedAt = Date.now();
       fs.writeFileSync(configPath, JSON.stringify(config, null, 2), "utf8");
+      if (!skipSyncPush) pushToSyncFolder();
     } catch (e) {
       showStatus("Gagal menyimpan pengaturan: " + e.message, "error");
+    }
+  }
+
+  function pushToSyncFolder() {
+    var sf = loadSyncFolder();
+    if (!sf || !fs.existsSync(sf)) return;
+    try {
+      var sfPresets = path.join(sf, "presets");
+      if (!fs.existsSync(sfPresets)) fs.mkdirSync(sfPresets, { recursive: true });
+      var syncPresets = (config.presets || []).map(function (p) {
+        var copy = Object.assign({}, p);
+        if (p.eprPath && fs.existsSync(p.eprPath)) {
+          var fname = path.basename(p.eprPath);
+          var dst = path.join(sfPresets, fname);
+          if (!fs.existsSync(dst)) fs.copyFileSync(p.eprPath, dst);
+          copy.eprFileName = fname;
+        }
+        delete copy.eprPath;
+        return copy;
+      });
+      var payload = Object.assign({}, config, { presets: syncPresets });
+      fs.writeFileSync(path.join(sf, "sync_config.json"), JSON.stringify(payload, null, 2), "utf8");
+    } catch (e) {}
+  }
+
+  function pullFromSyncFolder() {
+    var sf = loadSyncFolder();
+    if (!sf || !fs.existsSync(sf)) return false;
+    var sfCfgPath = path.join(sf, "sync_config.json");
+    if (!fs.existsSync(sfCfgPath)) {
+      pushToSyncFolder();
+      return false;
+    }
+    try {
+      var remote = JSON.parse(fs.readFileSync(sfCfgPath, "utf8"));
+      if ((remote.updatedAt || 0) <= (config.updatedAt || 0)) return false;
+      if (!fs.existsSync(presetsDir)) fs.mkdirSync(presetsDir, { recursive: true });
+      var sfPresets = path.join(sf, "presets");
+      var localPresets = (remote.presets || []).map(function (p) {
+        var copy = Object.assign({}, p);
+        if (p.eprFileName) {
+          var src = path.join(sfPresets, p.eprFileName);
+          var dst = path.join(presetsDir, p.eprFileName);
+          if (fs.existsSync(src) && !fs.existsSync(dst)) fs.copyFileSync(src, dst);
+          copy.eprPath = dst;
+        }
+        delete copy.eprFileName;
+        return copy;
+      });
+      config = Object.assign({}, defaultConfig, remote, { presets: localPresets });
+      saveConfig(true);
+      return true;
+    } catch (e) {
+      return false;
     }
   }
 
@@ -524,6 +597,23 @@
     document.getElementById("globalSuffix").value = config.globalSuffix || "";
     document.getElementById("globalDateFormat").value = config.dateFormat || "YYMMDD";
     document.getElementById("globalTimeFormat").value = config.timeFormat || "HH.mm";
+    document.getElementById("syncFolderPath").value = loadSyncFolder();
+
+    document.getElementById("btnBrowseSyncFolder").addEventListener("click", function () {
+      var execFile = require("child_process").execFile;
+      var psScript =
+        "Add-Type -AssemblyName System.Windows.Forms; " +
+        "$d = New-Object System.Windows.Forms.OpenFileDialog; " +
+        "$d.Title = 'Pilih Sync Folder (lalu klik Open)'; " +
+        "$d.ValidateNames = $false; $d.CheckFileExists = $false; $d.CheckPathExists = $true; " +
+        "$d.FileName = 'Pilih Folder Ini'; " +
+        "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output ([System.IO.Path]::GetDirectoryName($d.FileName)) }";
+      execFile("powershell.exe", ["-NoProfile", "-STA", "-WindowStyle", "Hidden", "-Command", psScript], function (err, stdout) {
+        if (!err && stdout && stdout.trim()) {
+          document.getElementById("syncFolderPath").value = stdout.trim();
+        }
+      });
+    });
 
     document.getElementById("btnSaveGlobal").addEventListener("click", function () {
       config.globalRelPath = document.getElementById("globalRelPath").value.trim();
@@ -531,7 +621,11 @@
       config.globalSuffix = document.getElementById("globalSuffix").value;
       config.dateFormat = document.getElementById("globalDateFormat").value.trim() || "YYMMDD";
       config.timeFormat = document.getElementById("globalTimeFormat").value.trim() || "HH.mm";
+      saveSyncFolder(document.getElementById("syncFolderPath").value.trim());
       saveConfig();
+      if (pullFromSyncFolder()) {
+        renderManageList();
+      }
       renderExportList();
       showStatus("Global setup tersimpan!", "success");
     });
@@ -703,6 +797,7 @@
       deactivateLicense();
     });
 
+    pullFromSyncFolder();
     renderManageList();
     refreshContext();
 
@@ -804,7 +899,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.13";
+  var CURRENT_VERSION = "1.0.14";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

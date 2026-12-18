@@ -939,7 +939,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.24";
+  var CURRENT_VERSION = "1.0.25";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {
@@ -958,6 +958,38 @@
     try {
       if (manual) showStatus("Memeriksa update...", "success");
       var https = require("https");
+
+      function handleVersionBody(body) {
+        try {
+          var info = JSON.parse(body.replace(/^\uFEFF/, ""));
+          if (info.version && compareVersions(info.version, CURRENT_VERSION) > 0 && info.zipUrl) {
+            var banner = document.getElementById("updateBanner");
+            document.getElementById("statusBar").className = "status-bar";
+            document.getElementById("updateText").textContent = "Update tersedia: v" + info.version;
+            banner.classList.remove("hidden");
+            document.getElementById("btnDoUpdate").onclick = function () {
+              runOnlineUpdate(info.zipUrl);
+            };
+          } else if (manual) {
+            showStatus("Sudah menggunakan versi terbaru (v" + CURRENT_VERSION + ").", "success");
+          }
+        } catch (e) {}
+      }
+
+      function fetchRawFallback() {
+        https.get("https://raw.githubusercontent.com/dirgha14/StanserExportManager/main/version.json?t=" + Date.now(), function (r2) {
+          if (r2.statusCode !== 200) {
+            if (manual) showStatus("Gagal memeriksa update.", "error");
+            return;
+          }
+          var b2 = "";
+          r2.on("data", function (c) { b2 += c; });
+          r2.on("end", function () { handleVersionBody(b2); });
+        }).on("error", function () {
+          if (manual) showStatus("Tidak dapat terhubung ke server update.", "error");
+        });
+      }
+
       var opts = {
         hostname: "api.github.com",
         path: "/repos/dirgha14/StanserExportManager/contents/version.json?t=" + Date.now(),
@@ -968,29 +1000,14 @@
       };
       https.get(opts, function (res) {
         if (res.statusCode !== 200) {
-          if (manual) showStatus("Gagal memeriksa update.", "error");
+          fetchRawFallback();
           return;
         }
         var body = "";
         res.on("data", function (chunk) { body += chunk; });
-        res.on("end", function () {
-          try {
-            var info = JSON.parse(body.replace(/^\uFEFF/, ""));
-            if (info.version && compareVersions(info.version, CURRENT_VERSION) > 0 && info.zipUrl) {
-              var banner = document.getElementById("updateBanner");
-              document.getElementById("statusBar").className = "status-bar";
-              document.getElementById("updateText").textContent = "Update tersedia: v" + info.version;
-              banner.classList.remove("hidden");
-              document.getElementById("btnDoUpdate").onclick = function () {
-                runOnlineUpdate(info.zipUrl);
-              };
-            } else if (manual) {
-              showStatus("Sudah menggunakan versi terbaru (v" + CURRENT_VERSION + ").", "success");
-            }
-          } catch (e) {}
-        });
+        res.on("end", function () { handleVersionBody(body); });
       }).on("error", function () {
-        if (manual) showStatus("Tidak dapat terhubung ke server update.", "error");
+        fetchRawFallback();
       });
     } catch (e) {}
   }

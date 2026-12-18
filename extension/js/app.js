@@ -596,6 +596,21 @@
     document.getElementById("btnCancelEdit").classList.add("hidden");
   }
 
+  function getNextVersionInfo(outPath) {
+    var dir = path.dirname(outPath);
+    var ext = path.extname(outPath);
+    var base = path.basename(outPath, ext);
+    var v = 1;
+    var candidate = outPath;
+    while (fs.existsSync(candidate)) {
+      var tag = "_v" + (v < 10 ? "0" + v : v);
+      candidate = path.join(dir, base + tag + ext);
+      v++;
+    }
+    var finalTag = "_v" + ((v - 1) < 10 ? "0" + (v - 1) : (v - 1));
+    return { path: candidate, tag: finalTag };
+  }
+
   function executeSingleExport(preset, seqOverride, onDone) {
     refreshContext(function () {
       if (!seqOverride && !ctx.hasSequence) {
@@ -611,39 +626,71 @@
       var outPath = buildOutputPath(preset);
       ctx.sequenceName = prevSeqName;
 
-      var payload = {
-        eprPath: preset.eprPath,
-        outputPath: outPath,
-        mode: config.mode,
-        workArea: parseInt(config.workArea, 10),
-        overwrite: config.conflict === "overwrite",
-        sequenceNodeId: seqOverride ? seqOverride.nodeId : ""
-      };
+      function dispatchExport(finalOutPath, forceOverwrite) {
+        var payload = {
+          eprPath: preset.eprPath,
+          outputPath: finalOutPath,
+          mode: config.mode,
+          workArea: parseInt(config.workArea, 10),
+          overwrite: forceOverwrite,
+          sequenceNodeId: seqOverride ? seqOverride.nodeId : ""
+        };
 
-      if (!onDone) showStatus("Memulai export...", "success");
-      var script =
-        "QE_exportSequence(" + JSON.stringify(JSON.stringify(payload)) + ")";
-      cs.evalScript(script, function (res) {
-        var ok = false;
-        try {
-          var r = JSON.parse(res);
-          ok = !!r.ok;
-          if (!onDone) {
-            if (r.ok) {
-              var label =
-                r.mode === "ame"
-                  ? "Terkirim ke Media Encoder: "
-                  : "Export selesai: ";
-              showStatus(label + path.basename(r.outputPath), "success");
-            } else {
-              showStatus(r.error || "Export gagal.", "error");
+        if (!onDone) showStatus("Memulai export...", "success");
+        var script =
+          "QE_exportSequence(" + JSON.stringify(JSON.stringify(payload)) + ")";
+        cs.evalScript(script, function (res) {
+          var ok = false;
+          try {
+            var r = JSON.parse(res);
+            ok = !!r.ok;
+            if (r.ok && r.outputPath) {
+              config.lastOutputDir = path.dirname(r.outputPath);
+              saveConfig(true);
             }
+            if (!onDone) {
+              if (r.ok) {
+                var label =
+                  r.mode === "ame"
+                    ? "Terkirim ke Media Encoder: "
+                    : "Export selesai: ";
+                showStatus(label + path.basename(r.outputPath), "success");
+              } else {
+                showStatus(r.error || "Export gagal.", "error");
+              }
+            }
+          } catch (e) {
+            if (!onDone) showStatus("Error membaca respon Premiere: " + res, "error");
           }
-        } catch (e) {
-          if (!onDone) showStatus("Error membaca respon Premiere: " + res, "error");
-        }
-        if (onDone) onDone(ok);
-      });
+          if (onDone) onDone(ok);
+        });
+      }
+
+      if (config.conflict === "ask" && fs.existsSync(outPath)) {
+        var verInfo = getNextVersionInfo(outPath);
+        var cModal = document.getElementById("conflictModal");
+        document.getElementById("conflictFileName").textContent =
+          "File \"" + path.basename(outPath) + "\" sudah ada di folder tujuan.";
+        document.getElementById("btnConflictNew").textContent = "New (" + verInfo.tag + ")";
+        cModal.classList.remove("hidden");
+
+        document.getElementById("btnConflictCancel").onclick = function () {
+          cModal.classList.add("hidden");
+          if (!onDone) showStatus("Export dibatalkan.", "error");
+          if (onDone) onDone(false);
+        };
+        document.getElementById("btnConflictNew").onclick = function () {
+          cModal.classList.add("hidden");
+          dispatchExport(verInfo.path, false);
+        };
+        document.getElementById("btnConflictReplace").onclick = function () {
+          cModal.classList.add("hidden");
+          dispatchExport(outPath, true);
+        };
+        return;
+      }
+
+      dispatchExport(outPath, config.conflict === "overwrite");
     });
   }
 
@@ -1057,6 +1104,20 @@
       });
     });
 
+    document.getElementById("btnOpenLastFolder").addEventListener("click", function () {
+      var dir = config.lastOutputDir;
+      if (!dir || !fs.existsSync(dir)) {
+        showStatus("Belum ada folder output terakhir.", "error");
+        return;
+      }
+      try {
+        var execFile = require("child_process").execFile;
+        execFile("cmd.exe", ["/c", "start", "", dir]);
+      } catch (e) {
+        showStatus("Gagal membuka folder: " + e.message, "error");
+      }
+    });
+
     document.getElementById("btnRefresh").addEventListener("click", refreshContext);
     document.getElementById("exportSearch").addEventListener("input", renderExportList);
     document.getElementById("manageSearch").addEventListener("input", renderManageList);
@@ -1229,7 +1290,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.47";
+  var CURRENT_VERSION = "1.0.48";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

@@ -2364,7 +2364,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.78";
+  var CURRENT_VERSION = "1.0.79";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {
@@ -2388,8 +2388,7 @@
         try {
           var info = JSON.parse(body.replace(/^\uFEFF/, ""));
           if (info.version && compareVersions(info.version, CURRENT_VERSION) > 0 && info.zipUrl) {
-            showStatus("Mengunduh & memasang update v" + info.version + "...", "success");
-            runOnlineUpdate(info.zipUrl);
+            runOnlineUpdate(info.zipUrl, info.version);
           } else if (manual) {
             showStatus("Sudah menggunakan versi terbaru (v" + CURRENT_VERSION + ").", "success");
           }
@@ -2466,7 +2465,7 @@
     } catch (e) { }
   }
 
-  function runOnlineUpdate(zipUrl) {
+  function runOnlineUpdate(zipUrl, newVersion) {
     var execFile = require("child_process").execFile;
     var tempZip = path.join(os.tmpdir(), "stanser_upd_" + Date.now() + ".zip");
     var tempDir = path.join(os.tmpdir(), "stanser_upd_dir_" + Date.now());
@@ -2474,7 +2473,8 @@
       process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"),
       "Adobe", "CEP", "extensions", "QuickExportManager"
     );
-    showStatus("Mengunduh update...", "success");
+    var verLabel = newVersion ? " v" + newVersion : "";
+    showStatus("Mengunduh & memasang update" + verLabel + "...", "success");
     var psCmd =
       "Invoke-WebRequest -Uri '" + zipUrl.replace(/'/g, "''") + "' -OutFile '" + tempZip.replace(/'/g, "''") + "'; " +
       "Expand-Archive -Path '" + tempZip.replace(/'/g, "''") + "' -DestinationPath '" + tempDir.replace(/'/g, "''") + "' -Force; " +
@@ -2484,12 +2484,25 @@
       try { fs.rmSync(tempZip, { force: true }); } catch (e) { }
       try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (e) { }
       if (err) {
-        showStatus("Gagal update: " + err.message, "error");
+        showStatus("Gagal update" + verLabel + ": " + err.message, "error");
       } else {
+        try {
+          if (newVersion) localStorage.setItem("sem_just_updated_ver", newVersion);
+        } catch (e) { }
         location.reload();
       }
     });
   }
+
+  try {
+    var _justUpdated = localStorage.getItem("sem_just_updated_ver");
+    if (_justUpdated) {
+      localStorage.removeItem("sem_just_updated_ver");
+      setTimeout(function () {
+        showStatus("Berhasil update ke v" + _justUpdated + "!", "success");
+      }, 300);
+    }
+  } catch (e) { }
 
   function openPackageModal(opts) {
     var modal = document.getElementById("packageModal");

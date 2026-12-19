@@ -8,13 +8,19 @@
 </head>
 
 <body>
-  <div class="header" style="padding-bottom:0; margin-bottom:10px; align-items:flex-end;">
-    <div class="tabs" style="border-bottom:none; margin-bottom:0; flex:1;">
-      <button class="tab-btn active" data-tab="export">Export</button>
-      <button class="tab-btn" data-tab="presets">Edit Preset</button>
-      <button class="tab-btn" data-tab="settings">Global Preset</button>
+  <div class="header" style="padding-bottom:0; margin-bottom:10px; align-items:flex-end; gap:8px;">
+    <div id="tabsScrollWrap" class="tabs-scroll-wrap">
+      <div class="tabs-fade-left" id="tabsFadeLeft"></div>
+      <div class="tabs" id="mainTabsBar" style="border-bottom:none; margin-bottom:0; width:100%; overflow-x:auto; flex-wrap:nowrap; gap:10px;">
+        <button class="tab-btn active" data-tab="export">Export</button>
+        <button class="tab-btn" data-tab="presets">Edit Preset</button>
+        <button class="tab-btn" data-tab="settings">Global Preset</button>
+        <button class="tab-btn ae-only hidden" data-tab="ae-render">Render Pass</button>
+        <button class="tab-btn ae-only hidden" data-tab="ae-tools">AE Tools</button>
+      </div>
+      <div class="tabs-fade-right" id="tabsFadeRight"></div>
     </div>
-    <div class="header-actions" style="padding-bottom:6px; display:flex; align-items:center;">
+    <div class="header-actions" style="padding-bottom:6px; display:flex; align-items:center; flex-shrink:0;">
       <span id="hostBadge" title="Host Aktif" style="display:inline-flex; align-items:center; justify-content:center; height:20px; font-size:10px; font-weight:700; padding:0 6px; border-radius:4px; margin-right:2px; background:rgba(153,153,255,0.18); color:#b3b3ff; letter-spacing:0.5px;"></span>
       <button id="btnOpenLastFolder" class="btn-icon" title="Buka Folder Output Terakhir" style="display:inline-flex; align-items:center; justify-content:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg></button>
       <button id="btnRefresh" class="btn-icon" title="Refresh">↻</button>
@@ -24,7 +30,7 @@
         <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
         <button class="dropdown-item" id="btnOpenSettings" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Settings...</button>
         <button class="dropdown-item" id="btnCheckUpdate">Check Update</button>
-        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.80</div>
+        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.81</div>
         <div id="licSlotsInfo"
           style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
         <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
@@ -39,6 +45,22 @@
       style="background:#1473e6; color:#fff; border-color:#1473e6;">Update</button>
   </div>
   <div id="statusBar" class="status-bar" style="margin-bottom:8px;"></div>
+
+  <!-- AE GLOBAL CONTROLS (Khusus AEFT, tampil di tab Render Pass & AE Tools) -->
+  <div id="aeGlobalBar" class="ae-global-bar hidden">
+    <div class="row" style="margin-bottom:6px; gap:6px;">
+      <select id="aeWorkMode" style="flex:1;">
+        <option value="online_editor">Online Editor</option>
+        <option value="motion_graphics">Motion Graphics</option>
+      </select>
+      <button id="btnAeBackup" class="btn-small" data-ae-script="Button/Backup_Project.jsx" style="padding:6px 12px; font-weight:600;">Backup</button>
+    </div>
+    <div class="row" style="margin-bottom:0; gap:6px; align-items:center;">
+      <label for="aeUserName" style="margin:0; white-space:nowrap;">Nama:</label>
+      <input type="text" id="aeUserName" placeholder="Nama editor..." style="flex:1;" />
+      <span id="aeNameSavedBadge" class="ae-saved-badge hidden">Tersimpan ✓</span>
+    </div>
+  </div>
 
   <!-- TAB 1: EXPORT -->
   <div id="tab-export">
@@ -240,6 +262,243 @@
       <div class="row">
         <button id="btnSaveGlobal" class="btn-primary" style="flex:1;">Save Global Setup</button>
         <button id="btnSyncNow" class="btn-small" title="Tarik pengaturan & preset terbaru dari Sync Folder">↻ Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: RENDER PASS (Khusus AEFT) -->
+  <div id="tab-ae-render" class="hidden">
+    <div class="ae-card">
+      <div class="ae-card-title">Online</div>
+      <div class="ae-grid-2">
+        <button class="ae-btn" data-ae-script="RenderPass/_modular/renderpass_output.jsx">OUTPUT</button>
+        <button class="ae-btn" data-ae-script="RenderPass/_modular/renderpass_pisahan.jsx">PISAHAN</button>
+        <button class="ae-btn" data-ae-script="RenderPass/import_output_from_comp.jsx">Import</button>
+        <button class="ae-btn" data-ae-script="RenderPass/hide_output_from_comp.jsx">Hide</button>
+      </div>
+    </div>
+
+    <div class="ae-card">
+      <div class="ae-card-title">Work in Progress</div>
+      <div class="ae-grid-2">
+        <button class="ae-btn" data-ae-script="RenderPass/wip.jsx">WIP</button>
+        <button class="ae-btn" data-ae-script="RenderPass/wip_still.jsx">WIP STILL</button>
+      </div>
+    </div>
+
+    <div class="ae-card">
+      <div class="ae-card-title">Render ke Folder Nama</div>
+      <button class="ae-btn ae-btn-full" data-ae-script="RenderPass/prerender_nama.jsx">Prerender (Nama)</button>
+    </div>
+
+    <div class="ae-card">
+      <div class="ae-card-title">Pre-render</div>
+      <div class="ae-grid-2">
+        <button class="ae-btn" data-ae-script="RenderPass/_modular/renderpass_prerender_video.jsx">VIDEO</button>
+        <button class="ae-btn" data-ae-script="RenderPass/_modular/renderpass_prerender_rgba.jsx">RGBA</button>
+        <button class="ae-btn ae-span-2" data-ae-script="RenderPass/prerender_still.jsx">STILL</button>
+        <button class="ae-btn" data-ae-script="RenderPass/_modular/renderpass_prerender_matte.jsx">MATTE</button>
+        <button class="ae-btn" data-ae-script="RenderPass/import_matte_from_comp.jsx">Import Matte</button>
+      </div>
+    </div>
+
+    <div class="ae-card">
+      <div class="ae-card-title">Photoshop</div>
+      <div class="ae-grid-2">
+        <button class="ae-btn" data-ae-script="RenderPass/PSD.jsx">PSD</button>
+        <button class="ae-btn" data-ae-script="RenderPass/PNG STILL.jsx">PNG</button>
+      </div>
+    </div>
+
+    <div class="ae-card">
+      <div class="ae-card-title">Grading Compose</div>
+      <div class="ae-grid-2">
+        <button class="ae-btn" data-ae-script="RenderPass/add_fill.jsx">ADD FILL</button>
+        <button class="ae-btn" data-ae-script="RenderPass/remove_fill.jsx">REMOVE FILL</button>
+        <button class="ae-btn ae-span-2" data-ae-script="RenderPass/_modular/renderpass_to_gradcomp.jsx">GRAD COMP</button>
+      </div>
+    </div>
+
+    <div class="ae-card">
+      <div class="ae-card-title">Baked Online</div>
+      <button class="ae-btn ae-btn-full" data-ae-script="RenderPass/_modular/renderpass_bkd.jsx">BKD</button>
+    </div>
+
+    <div class="ae-card">
+      <div class="ae-card-title">Latest Render</div>
+      <div class="ae-grid-2">
+        <button class="ae-btn" data-ae-script="RenderPass/Open_Last_Rendered_File.jsx">Open Folder</button>
+        <button class="ae-btn" data-ae-script="RenderPass/import_last_rendered.jsx">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: AE TOOLS (Khusus AEFT) -->
+  <div id="tab-ae-tools" class="hidden">
+    <div class="ae-subtabs">
+      <button class="ae-subtab-btn active" data-subtab="main">Main</button>
+      <button class="ae-subtab-btn" data-subtab="ai">AI</button>
+      <button class="ae-subtab-btn" data-subtab="moveit">Move it</button>
+      <button class="ae-subtab-btn" data-subtab="manage">Manage</button>
+    </div>
+
+    <!-- SUB-TAB: MAIN -->
+    <div id="ae-sub-main" class="ae-subtab-panel">
+      <div class="ae-stack">
+        <select id="aeSelectClipInfo" data-ae-folder="Menu_ClipInfo">
+          <option value="">Clip Info Overlay</option>
+        </select>
+
+        <button class="ae-btn ae-btn-full" data-ae-script="All_Scripts/Stanser_Grid_Panel.jsx">GRID OVERVIEW</button>
+        <button class="ae-btn ae-btn-full" data-ae-script="Button/BT_Extend_Duration_comp.jsx">Extend Duration</button>
+
+        <div class="ae-grid-2">
+          <button class="ae-btn" data-ae-script="Button/BT_Cinemascope.jsx">Cinemascope</button>
+          <button class="ae-btn" data-ae-script="Button/BT_Vertical_Crop.jsx">Vertical Crop</button>
+        </div>
+
+        <div class="ae-allscripts-wrap" style="position:relative;">
+          <input type="text" id="aeAllScriptsSearch" autocomplete="off" placeholder="🔍 Cari script (All Scripts)..." />
+          <div id="aeAllScriptsDropdown" class="dropdown-menu hidden" style="left:0; right:0; top:100%; max-height:200px; overflow-y:auto;"></div>
+        </div>
+
+        <select id="aeSelectPrecomp" data-ae-folder="Menu_Precomp">
+          <option value="">Precomp Group</option>
+        </select>
+
+        <div class="ae-grid-2">
+          <select id="aeSelectRenameLayer" data-ae-folder="Menu_RenameLayer">
+            <option value="">Layer</option>
+          </select>
+          <select id="aeSelectRenameComp" data-ae-folder="Menu_RenameComp">
+            <option value="">Comp</option>
+          </select>
+        </div>
+
+        <button class="ae-btn ae-btn-full" data-ae-script="Menu_RenameComp/Add_SC_number.jsx">Add SC Number</button>
+      </div>
+
+      <div class="ae-card" style="margin-top:8px;">
+        <div class="ae-card-title">Layer Tools</div>
+        <div class="ae-grid-3" style="margin-bottom:6px;">
+          <button class="ae-btn" data-ae-script="Button/Duplicate_Precomp.jsx">Duplicate</button>
+          <button class="ae-btn" data-ae-script="All_Scripts/01__True_Comp_Duplicator.jsx">TCD</button>
+          <button class="ae-btn" data-ae-script="Button/BT_Copy_Transform _Opt.jsx">Opt.</button>
+          <button class="ae-btn" data-ae-script="Button/BT_Add_Null_Track.jsx">TR</button>
+          <button class="ae-btn" data-ae-script="Button/flares.jsx">FL</button>
+          <button class="ae-btn" data-ae-script="Button/BT_LensBlur.jsx">LB</button>
+        </div>
+        <div class="ae-grid-2" style="margin-bottom:6px;">
+          <button class="ae-btn" data-ae-script="Button/Layer_Order.jsx">Layer Order</button>
+          <button class="ae-btn" data-ae-script="Button/Bulk_Comment.jsx">Bulk Comment</button>
+        </div>
+        <div class="ae-grid-3">
+          <button class="ae-btn" data-ae-script="Button/BT_paste_import.jsx">Paste Import</button>
+          <button class="ae-btn" data-ae-script="Button/TimingShift_UI.jsx">Timing Shift</button>
+          <button class="ae-btn" data-ae-script="Button/BT_Remove.jsx">Remove</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB: AI -->
+    <div id="ae-sub-ai" class="ae-subtab-panel hidden">
+      <div class="ae-card">
+        <div class="ae-card-title">Precomp</div>
+        <div class="ae-stack">
+          <button class="ae-btn ae-btn-full" data-ae-script="Menu_Precomp/Precompose_Template.jsx">Precomp Template</button>
+          <button class="ae-btn ae-btn-full" data-ae-script="Menu_RenameComp/Add_SC_number.jsx">Add SC Number</button>
+          <button class="ae-btn ae-btn-full" data-ae-script="All_Scripts/COMP_SETTING_change_fps.jsx">Change FPS</button>
+          <button class="ae-btn ae-btn-full" data-ae-script="Button/Comp_Duration.jsx">Comp Duration</button>
+          <button class="ae-btn ae-btn-full" data-ae-script="All_Scripts/StartFrame_0.jsx">Start Frame 0</button>
+        </div>
+      </div>
+
+      <div class="ae-card">
+        <div class="ae-card-title">Render AI</div>
+        <div class="ae-grid-2">
+          <button class="ae-btn" data-ae-script="RenderPass/VIDEO_TO_AI.jsx">VIDEO TO AI</button>
+          <button class="ae-btn" data-ae-script="RenderPass/IMAGE_TO_AI.jsx">IMAGE TO AI</button>
+          <button class="ae-btn ae-span-2" data-ae-script="Button/Open_Folder_AI.jsx">Open Folder AI</button>
+        </div>
+      </div>
+
+      <div class="ae-card">
+        <div class="ae-card-title">Import</div>
+        <button class="ae-btn ae-btn-full" data-ae-script="RenderPass/import_matte_from_comp.jsx">Import Matte</button>
+      </div>
+    </div>
+
+    <!-- SUB-TAB: MOVE IT -->
+    <div id="ae-sub-moveit" class="ae-subtab-panel hidden">
+      <div class="ae-card">
+        <div class="ae-card-title">Otomatis Rapihkan</div>
+        <div class="ae-stack">
+          <button class="ae-btn ae-btn-full" data-ae-script="NewCollect/00_collectmenu.jsx">Collect Asset</button>
+          <button class="ae-btn ae-btn-full" data-ae-script="NewPanel_Manage/Rapihkan_Asset.jsx">Rapihkan Asset</button>
+          <button class="ae-btn ae-btn-full" data-ae-script="NewPanel_Manage/Rapihkan_Comps.jsx">Rapihkan Comps</button>
+          <button class="ae-btn ae-btn-full" data-ae-script="NewPanel_Manage/Find_Duplicate_Paths.jsx">Find Duplicate Paths</button>
+        </div>
+      </div>
+
+      <div class="ae-card">
+        <div class="ae-card-title">Move selected to</div>
+        <div class="ae-stack">
+          <button class="ae-btn ae-btn-full" data-ae-script="Moveit/pindah_ke_asset.jsx">01. ASSET</button>
+          <button class="ae-btn ae-btn-full" data-ae-script="Moveit/pindah_ke_mastercomp.jsx">02. MASTER COMPOSITING</button>
+          <button class="ae-btn ae-btn-full" data-ae-script="Moveit/pindah_ke_precomp.jsx">03. PRECOMP</button>
+          <button class="ae-btn ae-btn-full" data-ae-script="Moveit/pindah_ke_prerender.jsx">04. PRERENDER</button>
+          <button class="ae-btn ae-btn-full" data-ae-script="Moveit/UnpackFolderToRoot.jsx">Unpack Folder to Root</button>
+          <button class="ae-btn ae-btn-full" data-ae-script="Moveit/move_items_to_root.jsx">ROOT (Lokasi Terluar)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB: MANAGE -->
+    <div id="ae-sub-manage" class="ae-subtab-panel hidden">
+      <div class="ae-grid-2" style="margin-bottom:8px;">
+        <button class="ae-btn" data-ae-script="NewPanel_Manage/Advanced_Batch_Replacer.jsx">AUTO REPLACE</button>
+        <button class="ae-btn" data-ae-script="All_Scripts/Smart_Relink_Renamer.jsx">SMART RENAME</button>
+      </div>
+
+      <div class="ae-card">
+        <div class="ae-card-title">Checklist</div>
+        <div class="ae-stack">
+          <button class="ae-btn ae-btn-full" data-ae-script="NewPanel_Manage/ExpandFolders.jsx">Expand Folders</button>
+          <div class="ae-grid-3">
+            <button class="ae-btn" data-ae-script="NewPanel_Manage/Checklist_done.jsx">✓</button>
+            <button class="ae-btn" data-ae-script="NewPanel_Manage/Checklist_salah.jsx">❌</button>
+            <button class="ae-btn" data-ae-script="NewPanel_Manage/Checklist_hatihati.jsx">⚠</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ae-card">
+        <div class="ae-card-title">Management Project</div>
+        <div class="ae-stack">
+          <button class="ae-btn ae-btn-full" data-ae-script="Button/Load_Anmax_Template_Foldering.jsx">TEMPLATE FOLDER ANMAX</button>
+          <button class="ae-btn ae-btn-full" data-ae-script="Button/Buat_struktur_precomp_baru.jsx">BUAT STRUKTUR PRECOMP BARU</button>
+          <div class="ae-grid-2">
+            <button class="ae-btn" data-ae-script="NewPanel_Manage/03_addshot.jsx">Add Shot</button>
+            <button class="ae-btn" data-ae-script="NewPanel_Manage/03_addscene.jsx">Add Scenes</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ae-card">
+        <div class="ae-card-title">Other Panel</div>
+        <button class="ae-btn ae-btn-full" data-ae-script="EXT_CONFORM:Stanser Conform_v2.jsx">STANSER CONFORM</button>
+      </div>
+
+      <div class="ae-card">
+        <div class="ae-card-title">Aspect Ratio</div>
+        <div class="ae-grid-3">
+          <button class="ae-btn" data-ae-script="Button/BT_Change_Aspect_Ratio.jsx" data-ae-ratio="16:9">16:9</button>
+          <button class="ae-btn" data-ae-script="Button/BT_Change_Aspect_Ratio.jsx" data-ae-ratio="9:16">9:16</button>
+          <button class="ae-btn" data-ae-script="Button/BT_Change_Aspect_Ratio.jsx" data-ae-ratio="1:1">1:1</button>
+          <button class="ae-btn" data-ae-script="Button/BT_Change_Aspect_Ratio.jsx" data-ae-ratio="4:5">4:5</button>
+          <button class="ae-btn" data-ae-script="Button/BT_Change_Aspect_Ratio.jsx" data-ae-ratio="4:3">4:3</button>
+          <button class="ae-btn" data-ae-script="Button/BT_Change_Aspect_Ratio.jsx" data-ae-ratio="2.39:1">2.39:1</button>
+        </div>
       </div>
     </div>
   </div>

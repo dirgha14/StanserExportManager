@@ -50,6 +50,13 @@
     if (hintGlobal) {
       hintGlobal.innerHTML = "Gunakan <b>..</b> untuk naik 1 folder dari lokasi " + termProjExt + ". Kosongkan untuk folder yang sama dengan " + termProjExt + ".";
     }
+
+    document.querySelectorAll(".ae-only").forEach(function (el) {
+      el.classList.toggle("hidden", !isAE);
+    });
+    if (typeof updateAEGlobalBarVisibility === "function") {
+      updateAEGlobalBarVisibility();
+    }
   }
   applyHostUI();
 
@@ -91,6 +98,39 @@
         changed = true;
       }
     });
+
+    var advancedTargets = [
+      { name: "MOV RGBA", ext: ".mov" },
+      { name: "MOV 4444", ext: ".mov" },
+      { name: "H.264 - Match Render Settings - 40 Mbps", ext: ".mp4" },
+      { name: "Still PNG", ext: ".png" },
+      { name: "Still PSD", ext: ".psd" }
+    ];
+    advancedTargets.forEach(function (item) {
+      var normTarget = item.name.replace(/\s+/g, " ").trim().toLowerCase();
+      var matched = outputModules.find(function (n) {
+        return String(n).replace(/\s+/g, " ").trim().toLowerCase() === normTarget;
+      });
+      if (!matched) return;
+      var advId = "def_ae_adv_" + item.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      var existingAdv = (config.presets || []).find(function (p) { return p.id === advId; });
+      if (!existingAdv) {
+        config.presets.push({
+          id: advId,
+          name: item.name,
+          category: "Advanced",
+          color: "",
+          pinned: false,
+          isBuiltIn: true,
+          eprPath: "",
+          aeOutputModule: matched,
+          ext: item.ext,
+          template: "{seq}",
+          relPath: ""
+        });
+        changed = true;
+      }
+    });
     if (changed) {
       saveConfig(true);
       renderPresetList();
@@ -121,10 +161,17 @@
       applyHostUI();
       var extRoot = decodeURIComponent(window.location.pathname).replace(/^\/([A-Za-z]:)/, "$1");
       var aeHostPath = path.join(path.dirname(extRoot), "jsx", "host_ae.jsx").replace(/\\/g, "/");
+      var stanserBridgePath = path.join(path.dirname(extRoot), "jsx", "stanser_ae", "stanser_bridge.jsx").replace(/\\/g, "/");
+      var ensureOmPath = path.join(path.dirname(extRoot), "jsx", "stanser_ae", "RenderPass", "_modular", "ensure_om_templates.jsx").replace(/\\/g, "/");
       cs.evalScript('$.evalFile("' + aeHostPath + '")', function () {
         applyHostUI();
-        refreshAETemplates();
+        cs.evalScript('$.evalFile("' + ensureOmPath + '")', function () {
+          refreshAETemplates(true);
+        });
         refreshContext();
+      });
+      cs.evalScript('$.evalFile("' + stanserBridgePath + '")', function () {
+        if (typeof loadStanserAEConfig === "function") loadStanserAEConfig();
       });
     } catch (e) {}
   }
@@ -1487,11 +1534,13 @@
         });
         btn.classList.add("active");
         var target = btn.getAttribute("data-tab");
-        ["export", "presets", "settings"].forEach(function (t) {
+        ["export", "presets", "settings", "ae-render", "ae-tools"].forEach(function (t) {
           var el = document.getElementById("tab-" + t);
+          if (!el) return;
           if (t === target) el.classList.remove("hidden");
           else el.classList.add("hidden");
         });
+        updateAEGlobalBarVisibility(target);
       });
     });
 
@@ -2245,6 +2294,12 @@
       document.getElementById("tab-export").classList.add("hidden");
       document.getElementById("tab-presets").classList.add("hidden");
       document.getElementById("tab-settings").classList.add("hidden");
+      var aeRenderTab = document.getElementById("tab-ae-render");
+      if (aeRenderTab) aeRenderTab.classList.add("hidden");
+      var aeToolsTab = document.getElementById("tab-ae-tools");
+      if (aeToolsTab) aeToolsTab.classList.add("hidden");
+      var aeGBar = document.getElementById("aeGlobalBar");
+      if (aeGBar) aeGBar.classList.add("hidden");
       document.getElementById("tab-settings-view").classList.remove("hidden");
     });
 
@@ -2450,7 +2505,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.80";
+  var CURRENT_VERSION = "1.0.81";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {
@@ -2849,7 +2904,256 @@
     });
   }
 
+  function updateAEGlobalBarVisibility(activeTab) {
+    var bar = document.getElementById("aeGlobalBar");
+    if (!bar) return;
+    if (!isAE) {
+      bar.classList.add("hidden");
+      return;
+    }
+    var tabName = activeTab;
+    if (!tabName) {
+      var activeBtn = document.querySelector(".tab-btn.active");
+      tabName = activeBtn ? activeBtn.getAttribute("data-tab") : "export";
+    }
+    var showBar = (tabName === "ae-render" || tabName === "ae-tools");
+    bar.classList.toggle("hidden", !showBar);
+  }
+
+  function getStanserAERootDir() {
+    var extHtml = decodeURIComponent(window.location.pathname).replace(/^\/([A-Za-z]:)/, "$1");
+    return path.join(path.dirname(extHtml), "jsx", "stanser_ae");
+  }
+
+  function escapeExtendScriptStr(str) {
+    return String(str || "")
+      .replace(/\\/g, "\\\\")
+      .replace(/"/g, '\\"')
+      .replace(/\r/g, "\\r")
+      .replace(/\n/g, "\\n");
+  }
+
+  function runStanserAEScript(relPath, aspectRatioLabel) {
+    if (!isAE || !relPath) return;
+    var ratioArg = aspectRatioLabel ? ('"' + escapeExtendScriptStr(aspectRatioLabel) + '"') : '""';
+    var cmd = 'STANSER_AE_runScript("' + escapeExtendScriptStr(relPath) + '", ' + ratioArg + ')';
+    cs.evalScript(cmd, function (res) {
+      if (res && String(res).indexOf("ERR:") === 0) {
+        showStatus(String(res).substring(4), "error");
+      }
+    });
+  }
+
+  function loadStanserAEConfig() {
+    if (!isAE) return;
+    cs.evalScript("typeof STANSER_AE_getConfig === 'function' ? STANSER_AE_getConfig() : ''", function (res) {
+      if (!res) return;
+      try {
+        var cfg = JSON.parse(res);
+        var modeSel = document.getElementById("aeWorkMode");
+        var nameInput = document.getElementById("aeUserName");
+        if (modeSel && cfg.mode) modeSel.value = cfg.mode;
+        if (nameInput && cfg.nama !== undefined) nameInput.value = cfg.nama;
+      } catch (e) {}
+    });
+  }
+
+  function populateAEDropdowns() {
+    var rootDir = getStanserAERootDir();
+    document.querySelectorAll("select[data-ae-folder]").forEach(function (sel) {
+      var folderName = sel.getAttribute("data-ae-folder");
+      var defaultLabel = sel.options[0] ? sel.options[0].textContent : folderName;
+      sel.innerHTML = "";
+      var defOpt = document.createElement("option");
+      defOpt.value = "";
+      defOpt.textContent = defaultLabel;
+      sel.appendChild(defOpt);
+
+      var dirPath = path.join(rootDir, folderName);
+      try {
+        if (fs.existsSync(dirPath)) {
+          var files = fs.readdirSync(dirPath).filter(function (f) {
+            return /\.jsx$/i.test(f);
+          }).sort();
+          files.forEach(function (f) {
+            var opt = document.createElement("option");
+            opt.value = folderName + "/" + f;
+            opt.textContent = f.replace(/\.jsx$/i, "");
+            sel.appendChild(opt);
+          });
+        }
+      } catch (e) {}
+
+      if (!sel.dataset.aeBound) {
+        sel.dataset.aeBound = "1";
+        sel.addEventListener("change", function () {
+          var val = sel.value;
+          if (val) runStanserAEScript(val);
+          sel.selectedIndex = 0;
+        });
+      }
+    });
+  }
+
+  function initAEAllScriptsPicker() {
+    var searchEl = document.getElementById("aeAllScriptsSearch");
+    var dropdownEl = document.getElementById("aeAllScriptsDropdown");
+    if (!searchEl || !dropdownEl || searchEl.dataset.aeBound) return;
+    searchEl.dataset.aeBound = "1";
+
+    var allFiles = [];
+    try {
+      var dirPath = path.join(getStanserAERootDir(), "All_Scripts");
+      if (fs.existsSync(dirPath)) {
+        allFiles = fs.readdirSync(dirPath).filter(function (f) {
+          return /\.jsx$/i.test(f);
+        }).sort();
+      }
+    } catch (e) {}
+
+    function renderDropdown(query) {
+      var q = String(query || "").trim().toLowerCase();
+      var matches = allFiles.filter(function (f) {
+        return !q || f.toLowerCase().indexOf(q) !== -1;
+      });
+      dropdownEl.innerHTML = "";
+      if (!matches.length) {
+        var emptyEl = document.createElement("div");
+        emptyEl.style.cssText = "padding:8px 12px; font-size:11px; color:#888;";
+        emptyEl.textContent = "Script tidak ditemukan.";
+        dropdownEl.appendChild(emptyEl);
+      } else {
+        matches.forEach(function (f) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "dropdown-item";
+          btn.textContent = f.replace(/\.jsx$/i, "");
+          btn.addEventListener("mousedown", function (ev) {
+            ev.preventDefault();
+            dropdownEl.classList.add("hidden");
+            runStanserAEScript("All_Scripts/" + f);
+          });
+          dropdownEl.appendChild(btn);
+        });
+      }
+      dropdownEl.classList.remove("hidden");
+    }
+
+    searchEl.addEventListener("focus", function () { renderDropdown(searchEl.value); });
+    searchEl.addEventListener("input", function () { renderDropdown(searchEl.value); });
+    searchEl.addEventListener("blur", function () {
+      setTimeout(function () { dropdownEl.classList.add("hidden"); }, 150);
+    });
+  }
+
+  function initStanserAEUI() {
+    document.querySelectorAll(".ae-subtab-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll(".ae-subtab-btn").forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        var sub = btn.getAttribute("data-subtab");
+        ["main", "ai", "moveit", "manage"].forEach(function (s) {
+          var panel = document.getElementById("ae-sub-" + s);
+          if (!panel) return;
+          panel.classList.toggle("hidden", s !== sub);
+        });
+      });
+    });
+
+    document.querySelectorAll("[data-ae-script]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var rel = btn.getAttribute("data-ae-script");
+        var ratio = btn.getAttribute("data-ae-ratio") || "";
+        runStanserAEScript(rel, ratio);
+      });
+    });
+
+    var modeSel = document.getElementById("aeWorkMode");
+    if (modeSel) {
+      modeSel.addEventListener("change", function () {
+        cs.evalScript('STANSER_AE_setConfig("mode", "' + escapeExtendScriptStr(modeSel.value) + '")');
+      });
+    }
+
+    var nameInput = document.getElementById("aeUserName");
+    var badge = document.getElementById("aeNameSavedBadge");
+    var nameTimer = null;
+    if (nameInput) {
+      nameInput.addEventListener("input", function () {
+        if (nameTimer) clearTimeout(nameTimer);
+        nameTimer = setTimeout(function () {
+          cs.evalScript('STANSER_AE_setConfig("nama", "' + escapeExtendScriptStr(nameInput.value) + '")', function () {
+            if (badge) {
+              badge.classList.remove("hidden");
+              setTimeout(function () { badge.classList.add("hidden"); }, 1500);
+            }
+          });
+        }, 300);
+      });
+    }
+
+    populateAEDropdowns();
+    initAEAllScriptsPicker();
+    updateAEGlobalBarVisibility();
+  }
+
+  function initTabsHoverScroll() {
+    var wrap = document.getElementById("tabsScrollWrap");
+    var tabsEl = document.getElementById("mainTabsBar");
+    var fadeLeft = document.getElementById("tabsFadeLeft");
+    var fadeRight = document.getElementById("tabsFadeRight");
+    if (!wrap || !tabsEl || !fadeLeft || !fadeRight) return;
+
+    function updateFades() {
+      var maxScroll = tabsEl.scrollWidth - tabsEl.clientWidth;
+      fadeLeft.classList.toggle("visible", tabsEl.scrollLeft > 2);
+      fadeRight.classList.toggle("visible", maxScroll > 2 && tabsEl.scrollLeft < maxScroll - 2);
+    }
+
+    var scrollDir = 0;
+    var rafId = null;
+
+    function stepScroll() {
+      if (scrollDir === 0) {
+        rafId = null;
+        return;
+      }
+      tabsEl.scrollLeft += scrollDir * 3.5;
+      updateFades();
+      rafId = requestAnimationFrame(stepScroll);
+    }
+
+    wrap.addEventListener("mousemove", function (e) {
+      var rect = wrap.getBoundingClientRect();
+      var x = e.clientX - rect.left;
+      var maxScroll = tabsEl.scrollWidth - tabsEl.clientWidth;
+      if (maxScroll <= 2) {
+        scrollDir = 0;
+        return;
+      }
+      if (x > rect.width - 34 && tabsEl.scrollLeft < maxScroll - 1) {
+        scrollDir = 1;
+        if (!rafId) rafId = requestAnimationFrame(stepScroll);
+      } else if (x < 34 && tabsEl.scrollLeft > 1) {
+        scrollDir = -1;
+        if (!rafId) rafId = requestAnimationFrame(stepScroll);
+      } else {
+        scrollDir = 0;
+      }
+    });
+
+    wrap.addEventListener("mouseleave", function () {
+      scrollDir = 0;
+    });
+
+    tabsEl.addEventListener("scroll", updateFades);
+    window.addEventListener("resize", updateFades);
+    setTimeout(updateFades, 120);
+  }
+
   initUI();
+  initStanserAEUI();
+  initTabsHoverScroll();
 })();
 
 

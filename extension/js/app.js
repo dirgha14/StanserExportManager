@@ -2364,7 +2364,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.77";
+  var CURRENT_VERSION = "1.0.78";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {
@@ -2388,13 +2388,8 @@
         try {
           var info = JSON.parse(body.replace(/^\uFEFF/, ""));
           if (info.version && compareVersions(info.version, CURRENT_VERSION) > 0 && info.zipUrl) {
-            var banner = document.getElementById("updateBanner");
-            document.getElementById("statusBar").className = "status-bar";
-            document.getElementById("updateText").textContent = "Update tersedia: v" + info.version;
-            banner.classList.remove("hidden");
-            document.getElementById("btnDoUpdate").onclick = function () {
-              runOnlineUpdate(info.zipUrl);
-            };
+            showStatus("Mengunduh & memasang update v" + info.version + "...", "success");
+            runOnlineUpdate(info.zipUrl);
           } else if (manual) {
             showStatus("Sudah menggunakan versi terbaru (v" + CURRENT_VERSION + ").", "success");
           }

@@ -148,7 +148,7 @@
           _aeOutputModules = tmpls.outputModules.slice();
           ensureDefaultAEPresets(tmpls.outputModules);
         }
-      } catch (e) {}
+      } catch (e) { }
     });
   }
 
@@ -173,7 +173,7 @@
       cs.evalScript('$.evalFile("' + stanserBridgePath + '")', function () {
         if (typeof loadStanserAEConfig === "function") loadStanserAEConfig();
       });
-    } catch (e) {}
+    } catch (e) { }
   }
 
   if (isAE) {
@@ -183,7 +183,7 @@
       cs.evalScript("typeof CompItem !== 'undefined' ? 'AEFT' : 'PPRO'", function (detected) {
         if (detected === "AEFT") activateAEMode();
       });
-    } catch (e) {}
+    } catch (e) { }
   }
 
   var configDir = path.join(
@@ -445,10 +445,10 @@
         try {
           fs.readdirSync(targetDir).forEach(function (f) {
             if (f.toLowerCase().endsWith(".epr") && !desired[f]) {
-              try { fs.unlinkSync(path.join(targetDir, f)); } catch (e) {}
+              try { fs.unlinkSync(path.join(targetDir, f)); } catch (e) { }
             }
           });
-        } catch (e) {}
+        } catch (e) { }
 
         Object.keys(desired).forEach(function (fname) {
           var src = desired[fname];
@@ -463,10 +463,10 @@
               }
             }
             if (copyNeeded) fs.copyFileSync(src, dst);
-          } catch (e) {}
+          } catch (e) { }
         });
       });
-    } catch (e) {}
+    } catch (e) { }
   }
 
   function saveConfig(skipSyncPush) {
@@ -1280,22 +1280,22 @@
           (missingPart ? '<span style="color:#ff8a8a; font-weight:600;">' + escapeHtml(missingPart) + '</span>' : '');
         visEl.innerHTML =
           '<div style="background:#181818; border:1px solid #2e2e2e; border-radius:5px; padding:8px;">' +
-            '<div style="font-size:10px; color:#888; text-transform:uppercase; margin-bottom:4px;">Aturan Preset</div>' +
-            '<div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; font-size:11px; color:#ddd;">' +
-              '<span>Lokasi ' + termProjExt + '</span>' +
-              '<span style="color:#666;">→</span>' +
-              '<span style="background:#26384d; color:#8ab4f8; padding:2px 6px; border-radius:3px; font-size:10px; font-weight:600;">▲ Naik ' + upCount + ' folder</span>' +
-              '<span style="color:#666;">→</span>' +
-              '<span style="color:#fff; font-weight:600;">📁 ' + escapeHtml(cleanTarget || ".") + '</span>' +
-            '</div>' +
+          '<div style="font-size:10px; color:#888; text-transform:uppercase; margin-bottom:4px;">Aturan Preset</div>' +
+          '<div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; font-size:11px; color:#ddd;">' +
+          '<span>Lokasi ' + termProjExt + '</span>' +
+          '<span style="color:#666;">→</span>' +
+          '<span style="background:#26384d; color:#8ab4f8; padding:2px 6px; border-radius:3px; font-size:10px; font-weight:600;">▲ Naik ' + upCount + ' folder</span>' +
+          '<span style="color:#666;">→</span>' +
+          '<span style="color:#fff; font-weight:600;">📁 ' + escapeHtml(cleanTarget || ".") + '</span>' +
+          '</div>' +
           '</div>' +
           '<div style="background:#181818; border:1px solid #4a3b18; border-left:3px solid #f2c94c; border-radius:5px; padding:8px;">' +
-            '<div style="font-size:10px; color:#f2c94c; text-transform:uppercase; font-weight:600; margin-bottom:5px;">Project Saat Ini</div>' +
-            '<div style="font-size:10px; color:#999; margin-bottom:4px; word-break:break-word;">📄 ' + escapeHtml(curProj) + '</div>' +
-            '<div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; font-size:11px; word-break:break-word;">' +
-              '<span>📁 ' + pathHtml + '</span>' +
-              '<span style="background:#4a2323; color:#ff8a8a; padding:1px 6px; border-radius:3px; font-size:9px; font-weight:600; white-space:nowrap;">Folder Belum Ada</span>' +
-            '</div>' +
+          '<div style="font-size:10px; color:#f2c94c; text-transform:uppercase; font-weight:600; margin-bottom:5px;">Project Saat Ini</div>' +
+          '<div style="font-size:10px; color:#999; margin-bottom:4px; word-break:break-word;">📄 ' + escapeHtml(curProj) + '</div>' +
+          '<div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; font-size:11px; word-break:break-word;">' +
+          '<span>📁 ' + pathHtml + '</span>' +
+          '<span style="background:#4a2323; color:#ff8a8a; padding:1px 6px; border-radius:3px; font-size:9px; font-weight:600; white-space:nowrap;">Folder Belum Ada</span>' +
+          '</div>' +
           '</div>';
         fModal.classList.remove("hidden");
 
@@ -1404,7 +1404,7 @@
               var execFile = require("child_process").execFile;
               var snd = hasError ? "Exclamation" : "Asterisk";
               execFile("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", "[System.Media.SystemSounds]::" + snd + ".Play()"]);
-            } catch (e) {}
+            } catch (e) { }
           }
 
           function next() {
@@ -1857,13 +1857,13 @@
                         results.push({ name: name, category: catName || "User Presets", path: full });
                       }
                     }
-                  } catch (e) {}
+                  } catch (e) { }
                 });
-              } catch (e) {}
+              } catch (e) { }
             }
             walk(pRoot, "User Presets");
           });
-        } catch (e) {}
+        } catch (e) { }
       });
       var progAdobe = path.join(process.env.ProgramFiles || "C:\\Program Files", "Adobe");
       if (fs.existsSync(progAdobe)) {
@@ -1900,14 +1900,14 @@
                             results.push({ name: name, category: catName || "System Presets", path: full });
                           }
                         }
-                      } catch (e) {}
+                      } catch (e) { }
                     });
-                  } catch (e) {}
+                  } catch (e) { }
                 })(sysPresets, "System Presets");
               }
             }
           });
-        } catch (e) {}
+        } catch (e) { }
       }
       results.sort(function (a, b) {
         if (a.category === "User Presets" && b.category !== "User Presets") return -1;
@@ -2260,7 +2260,7 @@
         if (fs.existsSync(licensePath)) {
           return JSON.parse(fs.readFileSync(licensePath, "utf8"));
         }
-      } catch (e) {}
+      } catch (e) { }
       return {};
     }
 
@@ -2391,7 +2391,7 @@
           var destEpr = path.join(presetsDir, newId + "_" + origBase);
           fs.copyFileSync(newEprPath, destEpr);
           newEprPath = destEpr;
-        } catch (err) {}
+        } catch (err) { }
       }
 
       var dup = Object.assign({}, preset, {
@@ -2505,7 +2505,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.81";
+  var CURRENT_VERSION = "1.0.82";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {
@@ -2954,7 +2954,7 @@
         var nameInput = document.getElementById("aeUserName");
         if (modeSel && cfg.mode) modeSel.value = cfg.mode;
         if (nameInput && cfg.nama !== undefined) nameInput.value = cfg.nama;
-      } catch (e) {}
+      } catch (e) { }
     });
   }
 
@@ -2982,7 +2982,7 @@
             sel.appendChild(opt);
           });
         }
-      } catch (e) {}
+      } catch (e) { }
 
       if (!sel.dataset.aeBound) {
         sel.dataset.aeBound = "1";
@@ -3009,7 +3009,7 @@
           return /\.jsx$/i.test(f);
         }).sort();
       }
-    } catch (e) {}
+    } catch (e) { }
 
     function renderDropdown(query) {
       var q = String(query || "").trim().toLowerCase();
@@ -3150,6 +3150,67 @@
     window.addEventListener("resize", updateFades);
     setTimeout(updateFades, 120);
   }
+
+    var btnUninstallExt = document.getElementById("btnUninstallExt");
+    var uninstallModal = document.getElementById("uninstallModal");
+    var uninstallStep1 = document.getElementById("uninstallStep1");
+    var uninstallStep2 = document.getElementById("uninstallStep2");
+    var uninstallRemoveData = document.getElementById("uninstallRemoveData");
+    var uninstallDataNotice = document.getElementById("uninstallDataNotice");
+    var btnUninstallCancel = document.getElementById("btnUninstallCancel");
+    var btnUninstallNext = document.getElementById("btnUninstallNext");
+    var btnUninstallConfirm = document.getElementById("btnUninstallConfirm");
+
+    if (btnUninstallExt && uninstallModal) {
+      btnUninstallExt.addEventListener("click", function () {
+        document.getElementById("headerDropdown").classList.add("hidden");
+        uninstallRemoveData.checked = false;
+        uninstallStep1.classList.remove("hidden");
+        uninstallStep2.classList.add("hidden");
+        btnUninstallNext.classList.remove("hidden");
+        btnUninstallConfirm.classList.add("hidden");
+        uninstallModal.classList.remove("hidden");
+      });
+
+      btnUninstallCancel.addEventListener("click", function () {
+        uninstallModal.classList.add("hidden");
+      });
+
+      btnUninstallNext.addEventListener("click", function () {
+        uninstallStep1.classList.add("hidden");
+        uninstallStep2.classList.remove("hidden");
+        btnUninstallNext.classList.add("hidden");
+        btnUninstallConfirm.classList.remove("hidden");
+        uninstallDataNotice.textContent = uninstallRemoveData.checked
+          ? "Data preset dan pengaturan juga akan ikut dihapus."
+          : "Data preset dan pengaturan Anda tetap disimpan aman.";
+      });
+
+      btnUninstallConfirm.addEventListener("click", function () {
+        var extDir = path.join(
+          process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"),
+          "Adobe", "CEP", "extensions", "QuickExportManager"
+        );
+        var removeData = uninstallRemoveData.checked;
+        var psCmd = "Start-Sleep -Milliseconds 600; " +
+          "if (Test-Path '" + extDir.replace(/'/g, "''") + "') { Remove-Item -LiteralPath '" + extDir.replace(/'/g, "''") + "' -Recurse -Force -ErrorAction SilentlyContinue }; ";
+        if (removeData) {
+          psCmd += "if (Test-Path '" + configDir.replace(/'/g, "''") + "') { Remove-Item -LiteralPath '" + configDir.replace(/'/g, "''") + "' -Recurse -Force -ErrorAction SilentlyContinue }; ";
+        }
+        try {
+          var childProc = require("child_process");
+          childProc.spawn("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", psCmd], {
+            detached: true,
+            stdio: "ignore"
+          }).unref();
+          uninstallModal.classList.add("hidden");
+          showStatus("Extension berhasil di-uninstall. Silakan restart Premiere Pro / After Effects.", "success");
+        } catch (err) {
+          uninstallModal.classList.add("hidden");
+          showStatus("Gagal uninstall otomatis: " + err.message, "error");
+        }
+      });
+    }
 
   initUI();
   initStanserAEUI();

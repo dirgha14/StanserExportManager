@@ -30,10 +30,11 @@
         <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
         <button class="dropdown-item" id="btnOpenSettings" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Settings...</button>
         <button class="dropdown-item" id="btnCheckUpdate">Check Update</button>
-        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.81</div>
+        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.82</div>
         <div id="licSlotsInfo"
           style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
         <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
+        <button class="dropdown-item" id="btnUninstallExt" style="color:#ff8a8a; border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Uninstall Extension...</button>
       </div>
     </div>
   </div>
@@ -638,6 +639,34 @@
     <button class="dropdown-item" id="ctxDuplicatePreset">⧉ Duplicate Preset</button>
     <button class="dropdown-item" id="ctxTogglePin">★ Pin / Unpin</button>
     <button class="dropdown-item" id="ctxDeletePreset" style="color:#ff8a8a;">✕ Delete Preset</button>
+  </div>
+
+  <div id="uninstallModal" class="modal-backdrop hidden" style="z-index:350;">
+    <div class="modal-box" style="max-width:320px;">
+      <div class="modal-header" style="color:#ff8a8a;">Uninstall Extension</div>
+      <div class="modal-body">
+        <div id="uninstallStep1">
+          <div style="font-size:11px; color:#ccc; line-height:1.45; margin-bottom:8px;">
+            Tindakan ini akan menghapus panel <b>Stanser Export Manager</b> dari Adobe Premiere Pro &amp; After Effects.
+          </div>
+          <label class="check-item">
+            <input type="checkbox" id="uninstallRemoveData" />
+            <span>Hapus juga data preset &amp; pengaturan tersimpan</span>
+          </label>
+        </div>
+        <div id="uninstallStep2" class="hidden">
+          <div style="font-size:11px; color:#ffb4b4; line-height:1.45; font-weight:600;">
+            Konfirmasi Akhir: Apakah Anda benar-benar yakin ingin menghapus Stanser Export Manager?
+          </div>
+          <div id="uninstallDataNotice" style="font-size:10px; color:#999; margin-top:6px;"></div>
+        </div>
+      </div>
+      <div class="modal-footer" style="gap:6px;">
+        <button id="btnUninstallCancel" class="btn-small">Batal</button>
+        <button id="btnUninstallNext" class="btn-small" style="background:#b42318; border-color:#b42318; color:#fff;">Lanjutkan</button>
+        <button id="btnUninstallConfirm" class="btn-small hidden" style="background:#d7373f; border-color:#d7373f; color:#fff; font-weight:600;">Ya, Uninstall Sekarang</button>
+      </div>
+    </div>
   </div>
 
   <script src="js/CSInterface.js"></script>

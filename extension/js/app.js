@@ -230,9 +230,95 @@
     }
   ];
 
+  var BUILTIN_AE_PRESETS = [
+    {
+      id: "def_ae_h_264_match_render_settings_5_mbps",
+      name: "H.264 - Match Render Settings - 5 Mbps",
+      category: "Default",
+      ext: ".mp4",
+      template: "{seq}",
+      relPath: "",
+      pinned: false,
+      isBuiltIn: true,
+      aeOutputModule: "H.264 - Match Render Settings - 5 Mbps"
+    },
+    {
+      id: "def_ae_h_264_match_render_settings_15_mbps",
+      name: "H.264 - Match Render Settings - 15 Mbps",
+      category: "Default",
+      ext: ".mp4",
+      template: "{seq}",
+      relPath: "",
+      pinned: false,
+      isBuiltIn: true,
+      aeOutputModule: "H.264 - Match Render Settings - 15 Mbps"
+    },
+    {
+      id: "def_ae_high_quality",
+      name: "High Quality",
+      category: "Default",
+      ext: ".mov",
+      template: "{seq}",
+      relPath: "",
+      pinned: false,
+      isBuiltIn: true,
+      aeOutputModule: "High Quality"
+    },
+    {
+      id: "def_ae_high_quality_with_alpha",
+      name: "High Quality with Alpha",
+      category: "Default",
+      ext: ".mov",
+      template: "{seq}",
+      relPath: "",
+      pinned: false,
+      isBuiltIn: true,
+      aeOutputModule: "High Quality with Alpha"
+    }
+  ];
+
   function ensureDefaultPresets() {
-    if (isAE) return;
     if (!config.presets) config.presets = [];
+    var changed = false;
+
+    if (isAE) {
+      var beforeLen = config.presets.length;
+      config.presets = config.presets.filter(function (p) {
+        return p.id !== "def_ae_lossless" && p.id !== "def_ae_lossless_with_alpha";
+      });
+      if (config.presets.length !== beforeLen) changed = true;
+
+      BUILTIN_AE_PRESETS.forEach(function (bp) {
+        var existing = config.presets.find(function (p) { return p.id === bp.id; });
+        if (!existing) {
+          config.presets.push({
+            id: bp.id,
+            name: bp.name,
+            category: bp.category,
+            color: "",
+            pinned: false,
+            isBuiltIn: true,
+            eprPath: "",
+            aeOutputModule: bp.aeOutputModule,
+            ext: bp.ext,
+            template: bp.template,
+            relPath: bp.relPath
+          });
+          changed = true;
+        } else {
+          if (!existing.isBuiltIn || existing.category !== bp.category || !existing.aeOutputModule) {
+            existing.isBuiltIn = true;
+            existing.category = bp.category;
+            existing.aeOutputModule = existing.aeOutputModule || bp.aeOutputModule;
+            delete existing.isDefault;
+            changed = true;
+          }
+        }
+      });
+      if (changed) saveConfig(true);
+      return;
+    }
+
     var defDir = path.join(__dirname, "default_presets");
     if (!fs.existsSync(defDir)) {
       defDir = path.join(path.resolve(__dirname, ".."), "default_presets");
@@ -2364,7 +2450,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.79";
+  var CURRENT_VERSION = "1.0.80";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {

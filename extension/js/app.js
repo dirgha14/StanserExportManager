@@ -2505,7 +2505,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.82";
+  var CURRENT_VERSION = "1.0.83";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {
@@ -3151,66 +3151,89 @@
     setTimeout(updateFades, 120);
   }
 
-    var btnUninstallExt = document.getElementById("btnUninstallExt");
-    var uninstallModal = document.getElementById("uninstallModal");
-    var uninstallStep1 = document.getElementById("uninstallStep1");
-    var uninstallStep2 = document.getElementById("uninstallStep2");
-    var uninstallRemoveData = document.getElementById("uninstallRemoveData");
-    var uninstallDataNotice = document.getElementById("uninstallDataNotice");
-    var btnUninstallCancel = document.getElementById("btnUninstallCancel");
-    var btnUninstallNext = document.getElementById("btnUninstallNext");
-    var btnUninstallConfirm = document.getElementById("btnUninstallConfirm");
+  var btnUninstallExt = document.getElementById("btnUninstallExt");
+  var uninstallModal = document.getElementById("uninstallModal");
+  var uninstallStep1 = document.getElementById("uninstallStep1");
+  var uninstallStep2 = document.getElementById("uninstallStep2");
+  var uninstallRemoveData = document.getElementById("uninstallRemoveData");
+  var uninstallDataNotice = document.getElementById("uninstallDataNotice");
+  var btnUninstallCancel = document.getElementById("btnUninstallCancel");
+  var btnUninstallNext = document.getElementById("btnUninstallNext");
+  var btnUninstallConfirm = document.getElementById("btnUninstallConfirm");
 
-    if (btnUninstallExt && uninstallModal) {
-      btnUninstallExt.addEventListener("click", function () {
-        document.getElementById("headerDropdown").classList.add("hidden");
-        uninstallRemoveData.checked = false;
-        uninstallStep1.classList.remove("hidden");
-        uninstallStep2.classList.add("hidden");
-        btnUninstallNext.classList.remove("hidden");
-        btnUninstallConfirm.classList.add("hidden");
-        uninstallModal.classList.remove("hidden");
-      });
+  if (btnUninstallExt && uninstallModal) {
+    btnUninstallExt.addEventListener("click", function () {
+      document.getElementById("headerDropdown").classList.add("hidden");
+      uninstallRemoveData.checked = false;
+      uninstallStep1.classList.remove("hidden");
+      uninstallStep2.classList.add("hidden");
+      btnUninstallNext.classList.remove("hidden");
+      btnUninstallConfirm.classList.add("hidden");
+      uninstallModal.classList.remove("hidden");
+    });
 
-      btnUninstallCancel.addEventListener("click", function () {
+    btnUninstallCancel.addEventListener("click", function () {
+      uninstallModal.classList.add("hidden");
+    });
+
+    btnUninstallNext.addEventListener("click", function () {
+      uninstallStep1.classList.add("hidden");
+      uninstallStep2.classList.remove("hidden");
+      btnUninstallNext.classList.add("hidden");
+      btnUninstallConfirm.classList.remove("hidden");
+      uninstallDataNotice.textContent = uninstallRemoveData.checked
+        ? "Data preset dan pengaturan juga akan ikut dihapus."
+        : "Data preset dan pengaturan Anda tetap disimpan aman.";
+    });
+
+    btnUninstallConfirm.addEventListener("click", function () {
+      var extDir = path.join(
+        process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"),
+        "Adobe", "CEP", "extensions", "QuickExportManager"
+      );
+      var removeData = uninstallRemoveData.checked;
+      var extEsc = extDir.replace(/'/g, "''");
+      var cfgEsc = configDir.replace(/'/g, "''");
+      var psLines = [
+        "$Host.UI.RawUI.WindowTitle = 'Uninstall Stanser Export Manager'",
+        "Write-Host '============================================' -ForegroundColor Cyan",
+        "Write-Host '  Uninstall Stanser Export Manager' -ForegroundColor Cyan",
+        "Write-Host '============================================' -ForegroundColor Cyan",
+        "Write-Host ''",
+        "Write-Host 'Menunggu Adobe Premiere Pro / After Effects ditutup...' -ForegroundColor Yellow",
+        "Write-Host 'Silakan tutup aplikasi Adobe sekarang.' -ForegroundColor Gray",
+        "while ((Get-Process -Name 'Adobe Premiere Pro' -ErrorAction SilentlyContinue) -or (Get-Process -Name 'AfterFX' -ErrorAction SilentlyContinue)) {",
+        "  Start-Sleep -Seconds 1",
+        "}",
+        "Start-Sleep -Milliseconds 800",
+        "if (Test-Path '" + extEsc + "') { Remove-Item -LiteralPath '" + extEsc + "' -Recurse -Force -ErrorAction SilentlyContinue }",
+        (removeData ? "if (Test-Path '" + cfgEsc + "') { Remove-Item -LiteralPath '" + cfgEsc + "' -Recurse -Force -ErrorAction SilentlyContinue }" : ""),
+        "Write-Host ''",
+        "if (!(Test-Path '" + extEsc + "')) {",
+        "  Write-Host '[SELESAI] Stanser Export Manager berhasil di-uninstall.' -ForegroundColor Green",
+        "} else {",
+        "  Write-Host '[PERINGATAN] Beberapa file masih terkunci. Coba hapus manual: " + extEsc + "' -ForegroundColor Red",
+        "}",
+        "Write-Host ''",
+        "Read-Host 'Tekan Enter untuk menutup jendela ini'"
+      ].filter(Boolean).join("\r\n");
+
+      try {
+        var psScriptPath = path.join(os.tmpdir(), "stanser_uninstall.ps1");
+        fs.writeFileSync(psScriptPath, psLines, "utf8");
+        var childProc = require("child_process");
+        childProc.spawn("cmd.exe", ["/c", "start", "", "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", psScriptPath], {
+          detached: true,
+          stdio: "ignore"
+        }).unref();
         uninstallModal.classList.add("hidden");
-      });
-
-      btnUninstallNext.addEventListener("click", function () {
-        uninstallStep1.classList.add("hidden");
-        uninstallStep2.classList.remove("hidden");
-        btnUninstallNext.classList.add("hidden");
-        btnUninstallConfirm.classList.remove("hidden");
-        uninstallDataNotice.textContent = uninstallRemoveData.checked
-          ? "Data preset dan pengaturan juga akan ikut dihapus."
-          : "Data preset dan pengaturan Anda tetap disimpan aman.";
-      });
-
-      btnUninstallConfirm.addEventListener("click", function () {
-        var extDir = path.join(
-          process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"),
-          "Adobe", "CEP", "extensions", "QuickExportManager"
-        );
-        var removeData = uninstallRemoveData.checked;
-        var psCmd = "Start-Sleep -Milliseconds 600; " +
-          "if (Test-Path '" + extDir.replace(/'/g, "''") + "') { Remove-Item -LiteralPath '" + extDir.replace(/'/g, "''") + "' -Recurse -Force -ErrorAction SilentlyContinue }; ";
-        if (removeData) {
-          psCmd += "if (Test-Path '" + configDir.replace(/'/g, "''") + "') { Remove-Item -LiteralPath '" + configDir.replace(/'/g, "''") + "' -Recurse -Force -ErrorAction SilentlyContinue }; ";
-        }
-        try {
-          var childProc = require("child_process");
-          childProc.spawn("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", psCmd], {
-            detached: true,
-            stdio: "ignore"
-          }).unref();
-          uninstallModal.classList.add("hidden");
-          showStatus("Extension berhasil di-uninstall. Silakan restart Premiere Pro / After Effects.", "success");
-        } catch (err) {
-          uninstallModal.classList.add("hidden");
-          showStatus("Gagal uninstall otomatis: " + err.message, "error");
-        }
-      });
-    }
+        showStatus("Jendela Uninstall terbuka. Silakan tutup Premiere Pro / After Effects.", "success");
+      } catch (err) {
+        uninstallModal.classList.add("hidden");
+        showStatus("Gagal uninstall otomatis: " + err.message, "error");
+      }
+    });
+  }
 
   initUI();
   initStanserAEUI();

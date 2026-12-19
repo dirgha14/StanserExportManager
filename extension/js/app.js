@@ -678,9 +678,23 @@
           (exists ? "" : ' <span style="color:#ff8a8a;font-size:10px;">[File .epr tidak ditemukan]</span>') +
           '</div></div><span style="font-size:14px;">▶</span>';
 
+        var previewBar = document.getElementById("outputPreviewBar");
         btn.addEventListener("mouseenter", function () {
-          previewEl.textContent = buildOutputPath(p);
-          previewEl.style.color = "#8ab4f8";
+          if (window._previewHideTimer) {
+            clearTimeout(window._previewHideTimer);
+            window._previewHideTimer = null;
+          }
+          var fullOut = buildOutputPath(p);
+          var rawRel = ((p.relPath || "").trim() || (config.globalRelPath || "").trim());
+          var fileOnly = path.basename(fullOut);
+          previewEl.textContent = rawRel ? (rawRel.replace(/[\\/]+$/, "") + "\\" + fileOnly) : fileOnly;
+          if (previewBar) previewBar.classList.add("visible");
+        });
+        btn.addEventListener("mouseleave", function () {
+          if (window._previewHideTimer) clearTimeout(window._previewHideTimer);
+          window._previewHideTimer = setTimeout(function () {
+            if (previewBar) previewBar.classList.remove("visible");
+          }, 60);
         });
 
         btn.addEventListener("click", function () {
@@ -1937,15 +1951,117 @@
 
     document.getElementById("btnCancelEdit").addEventListener("click", resetPresetForm);
 
-    // Token pills
+    // Token pills & hover tooltips
+    var tokenTooltipEl = document.createElement("div");
+    tokenTooltipEl.id = "tokenTooltip";
+    tokenTooltipEl.className = "token-tooltip";
+    document.body.appendChild(tokenTooltipEl);
+    var tokenTooltipTimer = null;
+
+    function getTokenTooltipData(token) {
+      var seqLabel = isAE ? "Nama Composition" : "Nama Sequence";
+      var seqDesc = isAE
+        ? "Otomatis diisi nama Composition yang sedang di-export."
+        : "Otomatis diisi nama Sequence yang sedang di-export.";
+      var map = {
+        "{seq}": {
+          title: "{seq} — " + seqLabel,
+          points: [
+            seqDesc,
+            'Contoh hasil: <span class="token-tooltip-example">Video_Iklan_Final</span>',
+            "Klik tombol ini untuk memasukkannya ke kolom."
+          ]
+        },
+        "{proj}": {
+          title: "{proj} — Nama File Project",
+          points: [
+            "Otomatis diisi nama file project Anda (tanpa ekstensi).",
+            'Contoh hasil: <span class="token-tooltip-example">Project_Client_A</span>',
+            "Klik tombol ini untuk memasukkannya ke kolom."
+          ]
+        },
+        "{preset}": {
+          title: "{preset} — Nama Preset",
+          points: [
+            "Otomatis diisi nama preset yang Anda pilih saat export.",
+            'Contoh hasil: <span class="token-tooltip-example">MP4_1080p</span>',
+            "Klik tombol ini untuk memasukkannya ke kolom."
+          ]
+        },
+        "{date}": {
+          title: "{date} — Tanggal Hari Ini",
+          points: [
+            "Otomatis diisi tanggal saat Anda menekan Export.",
+            'Contoh hasil: <span class="token-tooltip-example">261219</span> (format bisa diatur di Global Preset)',
+            "Klik tombol ini untuk memasukkannya ke kolom."
+          ]
+        },
+        "{time}": {
+          title: "{time} — Jam Sekarang",
+          points: [
+            "Otomatis diisi jam dan menit saat Anda menekan Export.",
+            'Contoh hasil: <span class="token-tooltip-example">19.45</span> (format bisa diatur di Global Preset)',
+            "Klik tombol ini untuk memasukkannya ke kolom."
+          ]
+        }
+      };
+      return map[token] || null;
+    }
+
+    function showTokenTooltip(pill) {
+      var token = pill.getAttribute("data-token");
+      var data = getTokenTooltipData(token);
+      if (!data) return;
+
+      var itemsHtml = data.points.map(function (pt) {
+        return "<li>" + pt + "</li>";
+      }).join("");
+
+      tokenTooltipEl.innerHTML =
+        '<div class="token-tooltip-title">' + data.title + "</div>" +
+        '<ul class="token-tooltip-list">' + itemsHtml + "</ul>";
+
+      var rect = pill.getBoundingClientRect();
+      var tipRect = tokenTooltipEl.getBoundingClientRect();
+      var margin = 8;
+
+      var left = rect.left + (rect.width / 2) - (tipRect.width / 2);
+      left = Math.max(margin, Math.min(left, window.innerWidth - tipRect.width - margin));
+
+      var top = rect.top - tipRect.height - 8;
+      if (top < margin) {
+        top = rect.bottom + 8;
+      }
+
+      tokenTooltipEl.style.left = Math.round(left) + "px";
+      tokenTooltipEl.style.top = Math.round(top) + "px";
+      tokenTooltipEl.classList.add("visible");
+    }
+
+    function hideTokenTooltip() {
+      if (tokenTooltipTimer) {
+        clearTimeout(tokenTooltipTimer);
+        tokenTooltipTimer = null;
+      }
+      tokenTooltipEl.classList.remove("visible");
+    }
+
     document.querySelectorAll(".token-pill").forEach(function (pill) {
       pill.addEventListener("click", function () {
+        hideTokenTooltip();
         var targetId = pill.getAttribute("data-target");
         var token = pill.getAttribute("data-token");
         var input = document.getElementById(targetId);
         input.value = input.value + token;
         input.focus();
       });
+      pill.addEventListener("mouseenter", function () {
+        hideTokenTooltip();
+        tokenTooltipTimer = setTimeout(function () {
+          showTokenTooltip(pill);
+        }, 500);
+      });
+      pill.addEventListener("mouseleave", hideTokenTooltip);
     });
 
     document.getElementById("btnOpenLastFolder").addEventListener("click", function () {
@@ -2248,7 +2364,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.76";
+  var CURRENT_VERSION = "1.0.77";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {
@@ -2285,17 +2401,51 @@
         } catch (e) { }
       }
 
+      function fetchViaCurl(url) {
+        try {
+          var cp = require("child_process");
+          cp.execFile("curl.exe", ["-s", "-L", "--max-time", "15", url], function (err, stdout) {
+            if (!err && stdout && stdout.trim()) {
+              handleVersionBody(stdout);
+              return;
+            }
+            if (manual) showStatus("Tidak dapat terhubung ke server update. Pastikan koneksi internet aktif.", "error");
+          });
+        } catch (e) {
+          if (manual) showStatus("Tidak dapat terhubung ke server update. Pastikan koneksi internet aktif.", "error");
+        }
+      }
+
+      function fetchViaBrowser(url) {
+        if (typeof fetch !== "function") {
+          fetchViaCurl(url);
+          return;
+        }
+        fetch(url)
+          .then(function (r) {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.text();
+          })
+          .then(function (text) {
+            handleVersionBody(text);
+          })
+          .catch(function () {
+            fetchViaCurl(url);
+          });
+      }
+
       function fetchRawFallback() {
-        https.get("https://raw.githubusercontent.com/dirgha14/StanserExportManager/main/version.json?t=" + Date.now(), function (r2) {
+        var rawUrl = "https://raw.githubusercontent.com/dirgha14/StanserExportManager/main/version.json?t=" + Date.now();
+        https.get(rawUrl, function (r2) {
           if (r2.statusCode !== 200) {
-            if (manual) showStatus("Gagal memeriksa update.", "error");
+            fetchViaBrowser(rawUrl);
             return;
           }
           var b2 = "";
           r2.on("data", function (c) { b2 += c; });
           r2.on("end", function () { handleVersionBody(b2); });
         }).on("error", function () {
-          if (manual) showStatus("Tidak dapat terhubung ke server update.", "error");
+          fetchViaBrowser(rawUrl);
         });
       }
 

@@ -11,8 +11,8 @@
   <div class="header" style="padding-bottom:0; margin-bottom:10px; align-items:flex-end;">
     <div class="tabs" style="border-bottom:none; margin-bottom:0; flex:1;">
       <button class="tab-btn active" data-tab="export">Export</button>
-      <button class="tab-btn" data-tab="presets">Presets</button>
-      <button class="tab-btn" data-tab="settings">Global Setup</button>
+      <button class="tab-btn" data-tab="presets">Edit Preset</button>
+      <button class="tab-btn" data-tab="settings">Global Preset</button>
     </div>
     <div class="header-actions" style="padding-bottom:6px; display:flex; align-items:center;">
       <span id="hostBadge" title="Host Aktif" style="display:inline-flex; align-items:center; justify-content:center; height:20px; font-size:10px; font-weight:700; padding:0 6px; border-radius:4px; margin-right:2px; background:rgba(153,153,255,0.18); color:#b3b3ff; letter-spacing:0.5px;"></span>
@@ -24,7 +24,7 @@
         <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
         <button class="dropdown-item" id="btnOpenSettings" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Settings...</button>
         <button class="dropdown-item" id="btnCheckUpdate">Check Update</button>
-        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.76</div>
+        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.77</div>
         <div id="licSlotsInfo"
           style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
         <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
@@ -56,8 +56,8 @@
           <div style="flex:1">
             <label>Range</label>
             <select id="workAreaSelect">
-              <option id="optWorkAreaInOut" value="1">Sequence In / Out</option>
               <option id="optWorkAreaEntire" value="0">Entire</option>
+              <option id="optWorkAreaInOut" value="1">Sequence In / Out</option>
               <option value="2">Work Area</option>
             </select>
           </div>
@@ -71,15 +71,15 @@
           </div>
         </div>
 
-        <div style="margin-top:8px;">
-          <label>Preview Output (Contoh)</label>
-          <div id="outputPreview" class="preview-box">-</div>
-        </div>
       </div>
     </div>
 
     <input type="text" id="exportSearch" placeholder="Cari preset..." style="margin-bottom:8px;" />
     <div id="exportPresetList" class="preset-list"></div>
+
+    <div id="outputPreviewBar" class="preview-bar">
+      <div id="outputPreview" class="preview-box"></div>
+    </div>
   </div>
 
   <!-- TAB 2: KELOLA PRESET -->
@@ -116,10 +116,12 @@
             <option value=".mp4">.mp4</option>
             <option value=".mov">.mov</option>
             <option value=".mxf">.mxf</option>
+            <option value=".dcp">.dcp</option>
             <option value=".avi">.avi</option>
             <option value=".wav">.wav</option>
             <option value=".mp3">.mp3</option>
             <option value=".png">.png</option>
+            <option value=".tif">.tif</option>
           </select>
         </div>
         <div style="flex:2">
@@ -330,7 +332,8 @@
       </div>
 
       <div>
-        <div style="font-size:10px; color:#888; text-transform:uppercase; margin-bottom:6px;">Tombol Konflik File (Ask Every Time)</div>
+        <div style="font-size:10px; color:#888; text-transform:uppercase; margin-bottom:4px;">Tombol Konflik File (Ask Every Time)</div>
+        <div style="font-size:10px; color:#999; line-height:1.4; margin-bottom:6px;">Konfirmasi ini muncul jika ada file dengan nama yang sama di lokasi output. Pilih tombol yang ingin ditampilkan di kotak konfirmasi:</div>
         <div style="display:flex; gap:12px; flex-wrap:wrap;">
           <label class="check-item"><input type="checkbox" id="setShowBackup" checked /><span>Backup</span></label>
           <label class="check-item"><input type="checkbox" id="setShowNew" checked /><span>New (_vXX)</span></label>

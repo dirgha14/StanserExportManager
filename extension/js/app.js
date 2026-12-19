@@ -26,25 +26,87 @@
       hostBadgeEl.style.color = isAE ? "#b8b8ff" : "#ea9eff";
     }
   }
-  applyHostBadge();
+  function applyHostUI() {
+    applyHostBadge();
+    var directBtn = document.getElementById("btnDirectMode") || document.querySelector('#modeToggle .toggle-btn[data-val="premiere"]');
+    if (directBtn) directBtn.textContent = isAE ? "Direct After Effects" : "Direct Premiere";
 
-  function refreshAETemplates() {
+    var waSelect = document.getElementById("workAreaSelect");
+    var optInOut = document.getElementById("optWorkAreaInOut") || (waSelect && waSelect.querySelector('option[value="1"]'));
+    var optEntire = document.getElementById("optWorkAreaEntire") || (waSelect && waSelect.querySelector('option[value="0"]'));
+    if (optInOut) optInOut.style.display = isAE ? "none" : "";
+    if (optEntire) optEntire.textContent = isAE ? "Length of Comp" : "Entire Sequence";
+    if (isAE && waSelect) {
+      var aeWa = (typeof config !== "undefined" && config && config.aeWorkArea !== undefined) ? config.aeWorkArea : 0;
+      waSelect.value = String(aeWa === 1 ? 0 : aeWa);
+    }
+
+    var eprGroup = document.getElementById("presetEprGroup");
+    if (eprGroup) eprGroup.classList.toggle("hidden", isAE);
+    var aeGroup = document.getElementById("aeOutputModuleGroup");
+    if (aeGroup) aeGroup.classList.toggle("hidden", !isAE);
+
+    var hintGlobal = document.getElementById("hintGlobalRelPath");
+    if (hintGlobal) {
+      hintGlobal.innerHTML = "Gunakan <b>..</b> untuk naik 1 folder dari lokasi " + termProjExt + ". Kosongkan untuk folder yang sama dengan " + termProjExt + ".";
+    }
+  }
+  applyHostUI();
+
+  function ensureDefaultAEPresets(outputModules) {
+    if (!isAE || !Array.isArray(outputModules) || !outputModules.length) return;
+    var changed = false;
+    var beforeLen = (config.presets || []).length;
+    config.presets = (config.presets || []).filter(function (p) {
+      return p.id !== "def_ae_lossless" && p.id !== "def_ae_lossless_with_alpha";
+    });
+    if (config.presets.length !== beforeLen) changed = true;
+
+    var preferred = ["High Quality", "High Quality with Alpha"];
+    var h264Matches = outputModules.filter(function (n) { return /h\.?264/i.test(n); });
+    var chosen = preferred.filter(function (n) { return outputModules.indexOf(n) !== -1; }).concat(h264Matches.slice(0, 2));
+    if (!chosen.length) chosen = outputModules.filter(function (n) { return !/lossless/i.test(n); }).slice(0, 2);
+
+    chosen.forEach(function (tmplName) {
+      var defId = "def_ae_" + tmplName.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      var existing = (config.presets || []).find(function (p) { return p.id === defId; });
+      if (!existing) {
+        config.presets.push({
+          id: defId,
+          name: tmplName,
+          category: "Default",
+          color: "",
+          pinned: false,
+          isBuiltIn: true,
+          eprPath: "",
+          aeOutputModule: tmplName,
+          ext: /h\.?264/i.test(tmplName) ? ".mp4" : ".mov",
+          template: "{seq}",
+          relPath: ""
+        });
+        changed = true;
+      } else if (!existing.isBuiltIn || existing.isDefault) {
+        existing.isBuiltIn = true;
+        delete existing.isDefault;
+        changed = true;
+      }
+    });
+    if (changed) {
+      saveConfig(true);
+      renderPresetList();
+    }
+  }
+
+  var _aeOutputModules = [];
+  function refreshAETemplates(force) {
     if (!isAE) return;
-    var omSel = document.getElementById("presetAeOutputModule");
-    if (!omSel || omSel.options.length > 1) return;
+    if (!force && _aeOutputModules.length > 0) return;
     cs.evalScript("QE_getAETemplates()", function (tmplRes) {
       try {
         var tmpls = JSON.parse(tmplRes || "{}");
         if (Array.isArray(tmpls.outputModules) && tmpls.outputModules.length > 0) {
-          var prevVal = omSel.value;
-          omSel.innerHTML = '<option value="">-- Gunakan Default AE --</option>';
-          tmpls.outputModules.forEach(function (name) {
-            var opt = document.createElement("option");
-            opt.value = name;
-            opt.textContent = name;
-            omSel.appendChild(opt);
-          });
-          if (prevVal) omSel.value = prevVal;
+          _aeOutputModules = tmpls.outputModules.slice();
+          ensureDefaultAEPresets(tmpls.outputModules);
         }
       } catch (e) {}
     });
@@ -56,22 +118,11 @@
       termSeq = "Composition";
       termSeqLower = "composition";
       termProjExt = ".aep";
-      applyHostBadge();
+      applyHostUI();
       var extRoot = decodeURIComponent(window.location.pathname).replace(/^\/([A-Za-z]:)/, "$1");
       var aeHostPath = path.join(path.dirname(extRoot), "jsx", "host_ae.jsx").replace(/\\/g, "/");
       cs.evalScript('$.evalFile("' + aeHostPath + '")', function () {
-        var directBtn = document.querySelector('#modeToggle .toggle-btn[data-val="premiere"]');
-        if (directBtn) directBtn.textContent = "AE Render Queue";
-        var waSelect = document.getElementById("workAreaSelect");
-        if (waSelect) {
-          var opt0 = waSelect.querySelector('option[value="0"]');
-          if (opt0) opt0.textContent = "Length of Comp";
-          var opt1 = waSelect.querySelector('option[value="1"]');
-          if (opt1) opt1.style.display = "none";
-          if (waSelect.value === "1") waSelect.value = "0";
-        }
-        var aeGroup = document.getElementById("aeOutputModuleGroup");
-        if (aeGroup) aeGroup.classList.remove("hidden");
+        applyHostUI();
         refreshAETemplates();
         refreshContext();
       });
@@ -115,6 +166,7 @@
   var defaultConfig = {
     mode: "ame",
     workArea: 1,
+    aeWorkArea: 0,
     conflict: "increment",
     globalRelPath: "EXPORT",
     globalPrefix: "",
@@ -179,6 +231,7 @@
   ];
 
   function ensureDefaultPresets() {
+    if (isAE) return;
     if (!config.presets) config.presets = [];
     var defDir = path.join(__dirname, "default_presets");
     if (!fs.existsSync(defDir)) {
@@ -249,7 +302,7 @@
         if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
 
         var desired = {};
-        (config.presets || []).forEach(function (p) {
+        getHostFilteredPresets("").forEach(function (p) {
           if (p.eprPath && fs.existsSync(p.eprPath)) {
             var fname = sanitizeName(p.name || p.id) + ".epr";
             desired[fname] = p.eprPath;
@@ -442,7 +495,7 @@
     var now = new Date();
     var dateStr = formatDatePattern(now, config.dateFormat || "YYMMDD");
     var timeStr = formatDatePattern(now, config.timeFormat || "HH.mm");
-    var seqClean = sanitizeName(ctx.sequenceName || "Sequence");
+    var seqClean = sanitizeName(ctx.sequenceName || termSeq);
     var projClean = sanitizeName(
       (ctx.projectName || "Project").replace(/\.(prproj|aepx?)$/i, "")
     );
@@ -480,7 +533,7 @@
         ctx = { hasProject: false, hasSequence: false };
       }
       if (JSON.stringify(ctx) !== prevJson || typeof callback === "function") {
-        renderExportList();
+        renderPresetList("export");
       }
       refreshAETemplates();
       if (typeof callback === "function") callback();
@@ -506,32 +559,45 @@
     }
   }
 
-  function renderExportList() {
-    var container = document.getElementById("exportPresetList");
-    var previewEl = document.getElementById("outputPreview");
-    var searchEl = document.getElementById("exportSearch");
-    var query = searchEl ? searchEl.value.trim().toLowerCase() : "";
-    container.innerHTML = "";
-
-    if (!config.presets.length) {
-      container.innerHTML =
-        '<div style="color:#999;font-size:11px;padding:8px 0;">Belum ada preset. Buka tab <b>Kelola Preset</b> untuk menambahkan file .epr Anda.</div>';
-      previewEl.textContent = "-";
-      return;
-    }
-
-    var filtered = config.presets.filter(function (p) {
-      if (!query) return true;
+  function getHostFilteredPresets(query) {
+    var hostPresets = (config.presets || []).filter(function (p) {
+      return isAE ? !!p.aeOutputModule : !p.aeOutputModule;
+    });
+    if (!query) return hostPresets;
+    return hostPresets.filter(function (p) {
       return (
         (p.name || "").toLowerCase().indexOf(query) !== -1 ||
         (p.category || "").toLowerCase().indexOf(query) !== -1 ||
         (p.ext || "").toLowerCase().indexOf(query) !== -1
       );
     });
+  }
 
+  function renderPresetList(targetMode) {
+    if (!targetMode) {
+      renderPresetList("export");
+      renderPresetList("manage");
+      return;
+    }
+    var isExport = targetMode === "export";
+    if (!isExport) {
+      _renderManageTab();
+      return;
+    }
+    var container = document.getElementById(isExport ? "exportPresetList" : "managePresetList");
+    var previewEl = document.getElementById("outputPreview");
+    var searchEl = document.getElementById(isExport ? "exportSearch" : "manageSearch");
+    var query = searchEl ? searchEl.value.trim().toLowerCase() : "";
+    container.innerHTML = "";
+
+    var filtered = getHostFilteredPresets(query);
     if (!filtered.length) {
-      container.innerHTML =
-        '<div style="color:#999;font-size:11px;padding:8px 0;">Tidak ada preset yang cocok.</div>';
+      container.innerHTML = query
+        ? '<div style="color:#999;font-size:11px;padding:8px 0;">Tidak ada preset yang cocok.</div>'
+        : (isAE
+          ? '<div style="color:#999;font-size:11px;padding:8px 0;">Belum ada preset After Effects. Buka tab <b>Presets</b> untuk menambahkan Output Module Template Anda.</div>'
+          : '<div style="color:#999;font-size:11px;padding:8px 0;">Belum ada preset. Buka tab <b>Presets</b> untuk menambahkan file .epr Anda.</div>');
+      if (!query) previewEl.textContent = "-";
       return;
     }
 
@@ -567,14 +633,14 @@
       header.addEventListener("click", function () {
         config.collapsedCats[catName] = config.collapsedCats[catName] === false ? true : false;
         saveConfig();
-        renderExportList();
+        renderPresetList("export");
       });
       container.appendChild(header);
 
       if (isCollapsed) return;
 
       list.forEach(function (p) {
-        var exists = fs.existsSync(p.eprPath);
+        var exists = isAE ? !!p.aeOutputModule : fs.existsSync(p.eprPath);
         var extClean = (p.ext || ".mp4").replace(".", "").toLowerCase();
         var item = document.createElement("div");
         item.className = "preset-item";
@@ -587,8 +653,8 @@
           e.stopPropagation();
           p.pinned = !p.pinned;
           saveConfig();
-          renderManageList();
-          renderExportList();
+          renderPresetList("manage");
+          renderPresetList("export");
         });
 
         var pinBtn = document.createElement("button");
@@ -599,7 +665,7 @@
           e.stopPropagation();
           p.pinned = !p.pinned;
           saveConfig();
-          renderExportList();
+          renderPresetList("export");
         });
 
         var btn = document.createElement("button");
@@ -634,11 +700,11 @@
     });
   }
 
-  function renderManageList() {
+  function _renderManageTab() {
     var catDrop = document.getElementById("categoryDropdown");
     if (catDrop) {
       var cats = {};
-      (config.presets || []).forEach(function (p) {
+      getHostFilteredPresets("").forEach(function (p) {
         var c = (p.category || "").trim();
         if (c && c !== "Default") cats[c] = true;
       });
@@ -661,24 +727,11 @@
     var query = searchEl ? searchEl.value.trim().toLowerCase() : "";
     container.innerHTML = "";
 
-    if (!config.presets.length) {
-      container.innerHTML =
-        '<div style="color:#999;font-size:11px;">Belum ada preset tersimpan.</div>';
-      return;
-    }
-
-    var filtered = config.presets.filter(function (p) {
-      if (!query) return true;
-      return (
-        (p.name || "").toLowerCase().indexOf(query) !== -1 ||
-        (p.category || "").toLowerCase().indexOf(query) !== -1 ||
-        (p.ext || "").toLowerCase().indexOf(query) !== -1
-      );
-    });
-
+    var filtered = getHostFilteredPresets(query);
     if (!filtered.length) {
-      container.innerHTML =
-        '<div style="color:#999;font-size:11px;">Tidak ada preset yang cocok.</div>';
+      container.innerHTML = query
+        ? '<div style="color:#999;font-size:11px;">Tidak ada preset yang cocok.</div>'
+        : '<div style="color:#999;font-size:11px;">Belum ada preset tersimpan.</div>';
       return;
     }
 
@@ -710,7 +763,7 @@
       header.addEventListener("click", function () {
         config.collapsedManageCats[catName] = config.collapsedManageCats[catName] === false ? true : false;
         saveConfig();
-        renderManageList();
+        renderPresetList("manage");
       });
       container.appendChild(header);
 
@@ -729,8 +782,8 @@
           e.stopPropagation();
           p.pinned = !p.pinned;
           saveConfig();
-          renderManageList();
-          renderExportList();
+          renderPresetList("manage");
+          renderPresetList("export");
         });
 
         var info = document.createElement("div");
@@ -766,8 +819,8 @@
             return x.id !== p.id;
           });
           saveConfig();
-          renderManageList();
-          renderExportList();
+          renderPresetList("manage");
+          renderPresetList("export");
         });
 
         if (!p.isBuiltIn) {
@@ -970,7 +1023,7 @@
           eprPath: preset.eprPath,
           outputPath: finalOutPath,
           mode: config.mode === "premiere" ? "direct" : "ame",
-          range: parseInt(config.workArea, 10) === 2 ? "workarea" : "comp",
+          range: parseInt(config.aeWorkArea !== undefined ? config.aeWorkArea : 0, 10) === 2 ? "workarea" : "comp",
           conflict: forceOverwrite ? "overwrite" : config.conflict,
           sequenceId: seqOverride ? seqOverride.id : "",
           sequenceName: seqOverride ? seqOverride.name : "",
@@ -984,7 +1037,12 @@
           sequenceNodeId: seqOverride ? seqOverride.nodeId : ""
         };
 
-        if (!onDone) showStatus("Memulai export...", "success");
+        if (!onDone) {
+          var startMsg = isAE
+            ? (config.mode === "premiere" ? "Menambahkan ke AE Render Queue..." : "Menambahkan ke antrean Media Encoder...")
+            : "Memulai export...";
+          showStatus(startMsg, "success");
+        }
         var script =
           "QE_exportSequence(" + JSON.stringify(JSON.stringify(payload)) + ")";
         cs.evalScript(script, function (res) {
@@ -1001,7 +1059,7 @@
                 var label =
                   r.mode === "ame"
                     ? "Terkirim ke Media Encoder: "
-                    : "Export selesai: ";
+                    : (isAE ? "Ditambahkan ke AE Render Queue: " : "Export selesai: ");
                 showStatus(label + path.basename(r.outputPath), "success");
               } else {
                 showStatus(r.error || "Export gagal.", "error");
@@ -1028,7 +1086,7 @@
 
           document.getElementById("btnConflictCancel").onclick = function () {
             cModal.classList.add("hidden");
-            if (!onDone) showStatus("Export dibatalkan.", "error");
+            if (!onDone) showStatus(isAE ? "Antrean dibatalkan." : "Export dibatalkan.", "error");
             if (onDone) onDone(false, true);
           };
           document.getElementById("btnConflictBackup").onclick = function () {
@@ -1096,7 +1154,7 @@
 
         document.getElementById("btnFolderCancel").onclick = function () {
           fModal.classList.add("hidden");
-          if (!onDone) showStatus("Export dibatalkan.", "error");
+          if (!onDone) showStatus(isAE ? "Antrean dibatalkan." : "Export dibatalkan.", "error");
           if (onDone) onDone(false, true);
         };
         document.getElementById("btnFolderProceed").onclick = function () {
@@ -1114,8 +1172,12 @@
   }
 
   function runExport(preset) {
-    if (!fs.existsSync(preset.eprPath)) {
+    if (!isAE && !fs.existsSync(preset.eprPath)) {
       showStatus("File .epr tidak ditemukan: " + preset.eprPath, "error");
+      return;
+    }
+    if (isAE && !preset.aeOutputModule) {
+      showStatus("Output Module Template AE belum dipilih pada preset ini.", "error");
       return;
     }
 
@@ -1134,7 +1196,9 @@
         var btnActive = document.getElementById("btnMultiSeqActive");
         var btnAll = document.getElementById("btnMultiSeqAll");
 
-        document.getElementById("multiSeqTitle").textContent = "Export " + selected.length + " " + termSeq + " Terpilih?";
+        document.getElementById("multiSeqTitle").textContent = isAE
+          ? ("Antrekan " + selected.length + " " + termSeq + " Terpilih?")
+          : ("Export " + selected.length + " " + termSeq + " Terpilih?");
         subEl.textContent = "Terdeteksi beberapa " + termSeqLower + " terpilih di Project Panel:";
         progWrap.classList.add("hidden");
         progBar.style.width = "0%";
@@ -1144,7 +1208,7 @@
         btnCancel.classList.remove("hidden");
         btnActive.classList.remove("hidden");
         btnAll.classList.remove("hidden");
-        btnAll.textContent = "Export All (" + selected.length + ")";
+        btnAll.textContent = (isAE ? "Queue All (" : "Export All (") + selected.length + ")";
         modal.classList.remove("hidden");
 
         btnCancel.onclick = function () {
@@ -1174,7 +1238,7 @@
             }).join("");
           }
 
-          document.getElementById("multiSeqTitle").textContent = "Batch Export (" + selected.length + " " + termSeq + ")";
+          document.getElementById("multiSeqTitle").textContent = (isAE ? "Batch Queue (" : "Batch Export (") + selected.length + " " + termSeq + ")";
           subEl.textContent = "Sedang memproses...";
           progWrap.classList.remove("hidden");
           progBar.style.width = "0%";
@@ -1184,7 +1248,7 @@
           btnCancel.textContent = "Cancel";
           btnCancel.onclick = function () {
             batchCanceled = true;
-            subEl.textContent = "Membatalkan setelah " + termSeqLower + " ini selesai...";
+            subEl.textContent = isAE ? "Membatalkan setelah antrean ini..." : ("Membatalkan setelah " + termSeqLower + " ini selesai...");
           };
 
           function playDoneSound(hasError) {
@@ -1203,7 +1267,7 @@
               }
               renderBatchList();
               progBar.style.width = "100%";
-              document.getElementById("multiSeqTitle").textContent = "Batch Export Canceled (" + okCount + "/" + selected.length + ")";
+              document.getElementById("multiSeqTitle").textContent = (isAE ? "Batch Queue Canceled (" : "Batch Export Canceled (") + okCount + "/" + selected.length + ")";
               subEl.textContent = "Proses dibatalkan oleh user.";
               btnCancel.classList.add("hidden");
               btnAll.classList.remove("hidden");
@@ -1214,8 +1278,16 @@
             }
             if (idx >= selected.length) {
               progBar.style.width = "100%";
-              document.getElementById("multiSeqTitle").textContent = "Batch Export Selesai (" + okCount + "/" + selected.length + ")";
-              subEl.textContent = okCount === selected.length ? "Semua " + termSeqLower + " berhasil diproses." : "Selesai dengan beberapa catatan.";
+              if (isAE) {
+                var aeTargetName = config.mode === "premiere" ? "AE Render Queue" : "Media Encoder";
+                document.getElementById("multiSeqTitle").textContent = "Ditambahkan ke Antrean (" + okCount + "/" + selected.length + ")";
+                subEl.textContent = okCount === selected.length
+                  ? ("Semua " + termSeqLower + " berhasil ditambahkan ke " + aeTargetName + ".")
+                  : "Selesai menambahkan antrean dengan beberapa catatan.";
+              } else {
+                document.getElementById("multiSeqTitle").textContent = "Batch Export Selesai (" + okCount + "/" + selected.length + ")";
+                subEl.textContent = okCount === selected.length ? "Semua " + termSeqLower + " berhasil diproses." : "Selesai dengan beberapa catatan.";
+              }
               btnCancel.classList.add("hidden");
               btnAll.classList.remove("hidden");
               btnAll.textContent = "OK";
@@ -1243,7 +1315,7 @@
               renderBatchList();
               progBar.style.width = Math.round(((curIdx + 1) / selected.length) * 100) + "%";
 
-              if (!ok && config.mode === "premiere" && !batchCanceled && idx < selected.length) {
+              if (!ok && !isAE && config.mode === "premiere" && !batchCanceled && idx < selected.length) {
                 subEl.textContent = "Render berhenti/dibatalkan pada \"" + seq.name + "\". Pilih tindakan:";
                 btnCancel.classList.remove("hidden");
                 btnCancel.textContent = "Stop All";
@@ -1264,7 +1336,7 @@
                   btnCancel.textContent = "Cancel";
                   btnCancel.onclick = function () {
                     batchCanceled = true;
-                    subEl.textContent = "Membatalkan setelah " + termSeqLower + " ini selesai...";
+                    subEl.textContent = isAE ? "Membatalkan setelah antrean ini..." : ("Membatalkan setelah " + termSeqLower + " ini selesai...");
                   };
                   subEl.textContent = "Mengulang \"" + seq.name + "\"...";
                   idx = curIdx;
@@ -1276,7 +1348,7 @@
                   btnCancel.textContent = "Cancel";
                   btnCancel.onclick = function () {
                     batchCanceled = true;
-                    subEl.textContent = "Membatalkan setelah " + termSeqLower + " ini selesai...";
+                    subEl.textContent = isAE ? "Membatalkan setelah antrean ini..." : ("Membatalkan setelah " + termSeqLower + " ini selesai...");
                   };
                   subEl.textContent = "Melanjutkan antrean...";
                   next();
@@ -1351,9 +1423,15 @@
     });
 
     var workSel = document.getElementById("workAreaSelect");
-    workSel.value = String(config.workArea !== undefined ? config.workArea : 1);
+    if (isAE) {
+      var aeWa = config.aeWorkArea !== undefined ? config.aeWorkArea : 0;
+      workSel.value = String(aeWa === 1 ? 0 : aeWa);
+    } else {
+      workSel.value = String(config.workArea !== undefined ? config.workArea : 1);
+    }
     workSel.addEventListener("change", function () {
-      config.workArea = parseInt(workSel.value, 10);
+      if (isAE) config.aeWorkArea = parseInt(workSel.value, 10);
+      else config.workArea = parseInt(workSel.value, 10);
       saveConfig();
     });
 
@@ -1403,8 +1481,8 @@
 
       if (sf && sf !== prevSf && pullFromSyncFolder()) {
         syncGlobalInputsFromConfig();
-        renderManageList();
-        renderExportList();
+        renderPresetList("manage");
+        renderPresetList("export");
         showStatus("Tersinkron dari Sync Folder!", "success");
         return;
       }
@@ -1415,7 +1493,7 @@
       config.dateFormat = document.getElementById("globalDateFormat").value.trim() || "YYMMDD";
       config.timeFormat = document.getElementById("globalTimeFormat").value.trim() || "HH.mm";
       saveConfig();
-      renderExportList();
+      renderPresetList("export");
       showStatus("Global setup tersimpan!", "success");
     });
 
@@ -1428,8 +1506,8 @@
       }
       if (pullFromSyncFolder()) {
         syncGlobalInputsFromConfig();
-        renderManageList();
-        renderExportList();
+        renderPresetList("manage");
+        renderPresetList("export");
         showStatus("Data terbaru berhasil ditarik dari Sync Folder!", "success");
       } else {
         showStatus("Sudah versi terbaru (tidak ada perubahan baru).", "success");
@@ -1477,24 +1555,300 @@
       browseFolderToInput("globalRelPath");
     });
 
+    var aeOmInput = document.getElementById("presetAeOutputModule");
+    var aeOmDrop = document.getElementById("aeOmDropdown");
+    function getAeOmCategory(name) {
+      var u = String(name || "").toUpperCase();
+      if (u.indexOf("H.264") !== -1 || u.indexOf("H264") !== -1 || u.indexOf("MP4") !== -1) return "H.264 / MP4";
+      if (u.indexOf("HIGH QUALITY") !== -1 || u.indexOf("PRORES") !== -1 || u.indexOf("422") !== -1 || u.indexOf("4444") !== -1 || u.indexOf("MOV") !== -1) return "QuickTime / ProRes";
+      if (u.indexOf("PNG") !== -1 || u.indexOf("JPEG") !== -1 || u.indexOf("TIFF") !== -1 || u.indexOf("PHOTOSHOP") !== -1 || u.indexOf("SEQUENCE") !== -1) return "Image Sequence";
+      if (u.indexOf("AIFF") !== -1 || u.indexOf("WAV") !== -1 || u.indexOf("MP3") !== -1) return "Audio";
+      if (u.indexOf("AVI") !== -1 || u.indexOf("LOSSLESS") !== -1) return "AVI / Lossless";
+      return "Lainnya";
+    }
+    function applyAeOmSelection(val) {
+      if (!val) return;
+      if (aeOmInput) aeOmInput.value = val;
+      if (!document.getElementById("presetName").value) {
+        document.getElementById("presetName").value = val;
+      }
+      var upper = val.toUpperCase();
+      var extSel = document.getElementById("presetExt");
+      if (upper.indexOf("H.264") !== -1 || upper.indexOf("H264") !== -1 || upper.indexOf("MP4") !== -1) extSel.value = ".mp4";
+      else if (upper.indexOf("PNG") !== -1) extSel.value = ".png";
+      else if (upper.indexOf("WAV") !== -1 || upper.indexOf("AIFF") !== -1) extSel.value = ".wav";
+      else if (upper.indexOf("MP3") !== -1) extSel.value = ".mp3";
+      else extSel.value = ".mov";
+    }
+    function renderAeOmDropdown(query) {
+      if (!aeOmDrop) return;
+      var norm = function (s) { return String(s || "").toLowerCase().replace(/[\s.\-_]+/g, ""); };
+      var q = (query || "").trim().toLowerCase();
+      var qNorm = norm(q);
+      aeOmDrop.innerHTML = "";
+
+      var makeBtn = document.createElement("button");
+      makeBtn.type = "button";
+      makeBtn.className = "dropdown-item";
+      makeBtn.style.cssText = "color:#8ab4f8; font-weight:600; border-bottom:1px solid #3a3a3a;";
+      makeBtn.textContent = "+ Make Preset Format Render...";
+      makeBtn.onmousedown = function (e) {
+        e.preventDefault();
+        aeOmDrop.classList.add("hidden");
+        cs.evalScript("QE_openOutputModuleTemplates()", function () {
+          refreshAETemplates(true);
+        });
+      };
+      aeOmDrop.appendChild(makeBtn);
+
+      var items = _aeOutputModules.map(function (name) {
+        return { name: name, category: getAeOmCategory(name) };
+      }).filter(function (item) {
+        if (!q) return true;
+        return (
+          item.name.toLowerCase().indexOf(q) !== -1 ||
+          item.category.toLowerCase().indexOf(q) !== -1 ||
+          norm(item.name).indexOf(qNorm) !== -1 ||
+          norm(item.category).indexOf(qNorm) !== -1
+        );
+      });
+      items.sort(function (a, b) {
+        var c = a.category.localeCompare(b.category);
+        return c !== 0 ? c : a.name.localeCompare(b.name);
+      });
+
+      if (!items.length) {
+        var emptyEl = document.createElement("div");
+        emptyEl.style.cssText = "padding:6px 10px; font-size:11px; color:#888;";
+        emptyEl.textContent = "Tidak ada template yang cocok.";
+        aeOmDrop.appendChild(emptyEl);
+        return;
+      }
+
+      var lastCat = "";
+      items.forEach(function (item) {
+        if (item.category !== lastCat) {
+          lastCat = item.category;
+          var hdr = document.createElement("div");
+          hdr.style.cssText = "padding:4px 10px; font-size:10px; font-weight:700; color:#8ab4f8; background:#222; text-transform:uppercase;";
+          hdr.textContent = lastCat;
+          aeOmDrop.appendChild(hdr);
+        }
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "dropdown-item";
+        btn.textContent = item.name;
+        btn.onmousedown = function (e) {
+          e.preventDefault();
+          applyAeOmSelection(item.name);
+          aeOmDrop.classList.add("hidden");
+        };
+        aeOmDrop.appendChild(btn);
+      });
+    }
+    if (aeOmInput && aeOmDrop) {
+      aeOmInput.addEventListener("focus", function () {
+        var q = _aeOutputModules.indexOf(aeOmInput.value.trim()) !== -1 ? "" : aeOmInput.value;
+        renderAeOmDropdown(q);
+        aeOmDrop.classList.remove("hidden");
+      });
+      aeOmInput.addEventListener("input", function () {
+        renderAeOmDropdown(aeOmInput.value);
+        aeOmDrop.classList.remove("hidden");
+      });
+      aeOmInput.addEventListener("blur", function () {
+        setTimeout(function () { aeOmDrop.classList.add("hidden"); }, 150);
+      });
+    }
+
+    function applyEprSelection(eprPath) {
+      if (!eprPath) return;
+      document.getElementById("presetEpr").value = eprPath;
+      var base = path.basename(eprPath, ".epr");
+      if (!document.getElementById("presetName").value) {
+        document.getElementById("presetName").value = base;
+      }
+      var upper = base.toUpperCase();
+      var extSel = document.getElementById("presetExt");
+      if (upper.indexOf("MOV") !== -1 || upper.indexOf("PRORES") !== -1) extSel.value = ".mov";
+      else if (upper.indexOf("MXF") !== -1) extSel.value = ".mxf";
+      else if (upper.indexOf("WAV") !== -1) extSel.value = ".wav";
+      else if (upper.indexOf("MP3") !== -1) extSel.value = ".mp3";
+      else if (upper.indexOf("AVI") !== -1) extSel.value = ".avi";
+      else extSel.value = ".mp4";
+    }
+
+    var _cachedEprList = null;
+    function scanUserEprPresets() {
+      if (_cachedEprList) return _cachedEprList;
+      var results = [];
+      var seen = {};
+      var docsAdobe = path.join(os.homedir(), "Documents", "Adobe");
+      ["Adobe Media Encoder", "Premiere Pro"].forEach(function (appFolder) {
+        var appRoot = path.join(docsAdobe, appFolder);
+        if (!fs.existsSync(appRoot)) return;
+        try {
+          fs.readdirSync(appRoot).forEach(function (ver) {
+            var pRoot = path.join(appRoot, ver, "Presets");
+            if (!fs.existsSync(pRoot)) return;
+            function walk(dir, catName) {
+              try {
+                fs.readdirSync(dir).forEach(function (entry) {
+                  if (entry === "StanserExportManager" || entry === "." || entry === "..") return;
+                  var full = path.join(dir, entry);
+                  try {
+                    var st = fs.statSync(full);
+                    if (st.isDirectory()) {
+                      walk(full, entry);
+                    } else if (entry.toLowerCase().endsWith(".epr")) {
+                      var name = path.basename(entry, ".epr");
+                      var key = catName + "::" + name;
+                      if (!seen[key]) {
+                        seen[key] = true;
+                        results.push({ name: name, category: catName || "User Presets", path: full });
+                      }
+                    }
+                  } catch (e) {}
+                });
+              } catch (e) {}
+            }
+            walk(pRoot, "User Presets");
+          });
+        } catch (e) {}
+      });
+      var progAdobe = path.join(process.env.ProgramFiles || "C:\\Program Files", "Adobe");
+      if (fs.existsSync(progAdobe)) {
+        try {
+          fs.readdirSync(progAdobe).forEach(function (appDir) {
+            if (/^Adobe (Media Encoder|Premiere Pro)/i.test(appDir)) {
+              var sysPresets = path.join(progAdobe, appDir, "MediaIO", "systempresets");
+              if (fs.existsSync(sysPresets)) {
+                function decodeSysCat(folderName) {
+                  var m = /^[0-9A-Fa-f]{8}_([0-9A-Fa-f]{8})$/.exec(folderName);
+                  if (!m) return folderName;
+                  var hex = m[1], ascii = "";
+                  for (var hi = 0; hi < 8; hi += 2) {
+                    ascii += String.fromCharCode(parseInt(hex.substr(hi, 2), 16));
+                  }
+                  ascii = ascii.trim();
+                  var map = { AVIV: "AVI", H264: "H.264", MooV: "QuickTime", WAVE: "WAV", HEVC: "HEVC (H.265)", DNxH: "DNxHD / DNxHR" };
+                  return map[ascii] || ascii || folderName;
+                }
+                (function walkSys(dir, catName) {
+                  try {
+                    fs.readdirSync(dir).forEach(function (entry) {
+                      if (entry === "." || entry === "..") return;
+                      var full = path.join(dir, entry);
+                      try {
+                        var st = fs.statSync(full);
+                        if (st.isDirectory()) {
+                          walkSys(full, decodeSysCat(entry));
+                        } else if (entry.toLowerCase().endsWith(".epr")) {
+                          var name = path.basename(entry, ".epr");
+                          var key = catName + "::" + name;
+                          if (!seen[key]) {
+                            seen[key] = true;
+                            results.push({ name: name, category: catName || "System Presets", path: full });
+                          }
+                        }
+                      } catch (e) {}
+                    });
+                  } catch (e) {}
+                })(sysPresets, "System Presets");
+              }
+            }
+          });
+        } catch (e) {}
+      }
+      results.sort(function (a, b) {
+        if (a.category === "User Presets" && b.category !== "User Presets") return -1;
+        if (b.category === "User Presets" && a.category !== "User Presets") return 1;
+        var c = a.category.localeCompare(b.category);
+        return c !== 0 ? c : a.name.localeCompare(b.name);
+      });
+      _cachedEprList = results;
+      return results;
+    }
+
+    var eprSearchEl = document.getElementById("presetEpr");
+    var eprDropEl = document.getElementById("eprPickerDropdown");
+    function renderEprPickerDropdown(query) {
+      if (!eprDropEl) return;
+      var norm = function (s) { return String(s || "").toLowerCase().replace(/[\s.\-_]+/g, ""); };
+      var q = (query || "").trim().toLowerCase();
+      var qNorm = norm(q);
+      var list = scanUserEprPresets().filter(function (item) {
+        if (!q) return true;
+        return (
+          item.name.toLowerCase().indexOf(q) !== -1 ||
+          item.category.toLowerCase().indexOf(q) !== -1 ||
+          norm(item.name).indexOf(qNorm) !== -1 ||
+          norm(item.category).indexOf(qNorm) !== -1
+        );
+      });
+      eprDropEl.innerHTML = "";
+
+      var makeEprBtn = document.createElement("button");
+      makeEprBtn.type = "button";
+      makeEprBtn.className = "dropdown-item";
+      makeEprBtn.style.cssText = "color:#8ab4f8; font-weight:600; border-bottom:1px solid #3a3a3a;";
+      makeEprBtn.textContent = "+ Make Preset Format Render (via Media Encoder)...";
+      makeEprBtn.onmousedown = function (e) {
+        e.preventDefault();
+        eprDropEl.classList.add("hidden");
+        _cachedEprList = null;
+        showStatus("Membuka Adobe Media Encoder...", "success");
+        cs.evalScript("QE_launchMediaEncoder()");
+      };
+      eprDropEl.appendChild(makeEprBtn);
+
+      if (!list.length) {
+        var emptyEpr = document.createElement("div");
+        emptyEpr.style.cssText = "padding:6px 10px; font-size:11px; color:#888;";
+        emptyEpr.textContent = "Tidak ada preset .epr ditemukan.";
+        eprDropEl.appendChild(emptyEpr);
+        return;
+      }
+      var lastCat = "";
+      list.forEach(function (item) {
+        if (item.category !== lastCat) {
+          lastCat = item.category;
+          var hdr = document.createElement("div");
+          hdr.style.cssText = "padding:4px 10px; font-size:10px; font-weight:700; color:#8ab4f8; background:#222; text-transform:uppercase;";
+          hdr.textContent = lastCat;
+          eprDropEl.appendChild(hdr);
+        }
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "dropdown-item";
+        btn.textContent = item.name;
+        btn.onmousedown = function (e) {
+          e.preventDefault();
+          applyEprSelection(item.path);
+          eprDropEl.classList.add("hidden");
+        };
+        eprDropEl.appendChild(btn);
+      });
+    }
+    if (eprSearchEl && eprDropEl) {
+      eprSearchEl.addEventListener("focus", function () {
+        var q = fs.existsSync(eprSearchEl.value.trim()) ? "" : eprSearchEl.value;
+        renderEprPickerDropdown(q);
+        eprDropEl.classList.remove("hidden");
+      });
+      eprSearchEl.addEventListener("input", function () {
+        renderEprPickerDropdown(eprSearchEl.value);
+        eprDropEl.classList.remove("hidden");
+      });
+      eprSearchEl.addEventListener("blur", function () {
+        setTimeout(function () { eprDropEl.classList.add("hidden"); }, 150);
+      });
+    }
+
     // Browse EPR
     document.getElementById("btnBrowseEpr").addEventListener("click", function () {
       cs.evalScript("QE_browseEpr()", function (eprPath) {
-        if (eprPath) {
-          document.getElementById("presetEpr").value = eprPath;
-          var base = path.basename(eprPath, ".epr");
-          if (!document.getElementById("presetName").value) {
-            document.getElementById("presetName").value = base;
-          }
-          var upper = base.toUpperCase();
-          var extSel = document.getElementById("presetExt");
-          if (upper.indexOf("MOV") !== -1 || upper.indexOf("PRORES") !== -1) extSel.value = ".mov";
-          else if (upper.indexOf("MXF") !== -1) extSel.value = ".mxf";
-          else if (upper.indexOf("WAV") !== -1) extSel.value = ".wav";
-          else if (upper.indexOf("MP3") !== -1) extSel.value = ".mp3";
-          else if (upper.indexOf("AVI") !== -1) extSel.value = ".avi";
-          else extSel.value = ".mp4";
-        }
+        applyEprSelection(eprPath);
       });
     });
 
@@ -1523,8 +1877,13 @@
       var color = document.getElementById("presetColor").value || "";
       var aeOutputModule = isAE && document.getElementById("presetAeOutputModule") ? document.getElementById("presetAeOutputModule").value : "";
 
-      if (!name || (!eprPath && !(isAE && aeOutputModule))) {
-        showStatus(isAE ? "Nama tombol dan file .epr (atau Output Module AE) wajib diisi." : "Nama tombol dan file .epr wajib diisi.", "error");
+      if (isAE) {
+        if (!name || !aeOutputModule) {
+          showStatus("Nama tombol dan Output Module Template wajib dipilih.", "error");
+          return;
+        }
+      } else if (!name || !eprPath) {
+        showStatus("Nama tombol dan file .epr wajib diisi.", "error");
         return;
       }
 
@@ -1571,8 +1930,8 @@
 
       saveConfig();
       resetPresetForm();
-      renderManageList();
-      renderExportList();
+      renderPresetList("manage");
+      renderPresetList("export");
       showStatus("Preset berhasil disimpan!", "success");
     });
 
@@ -1606,8 +1965,8 @@
     });
 
     document.getElementById("btnRefresh").addEventListener("click", refreshContext);
-    document.getElementById("exportSearch").addEventListener("input", renderExportList);
-    document.getElementById("manageSearch").addEventListener("input", renderManageList);
+    document.getElementById("exportSearch").addEventListener("input", function () { renderPresetList("export"); });
+    document.getElementById("manageSearch").addEventListener("input", function () { renderPresetList("manage"); });
 
     // Header Dropdown Menu
     var btnMenu = document.getElementById("btnMenu");
@@ -1710,7 +2069,7 @@
     });
 
     pullFromSyncFolder();
-    renderManageList();
+    renderPresetList("manage");
     refreshContext();
 
     window.addEventListener("focus", refreshContext);
@@ -1787,8 +2146,8 @@
       });
       config.presets.push(dup);
       saveConfig();
-      renderExportList();
-      renderManageList();
+      renderPresetList("export");
+      renderPresetList("manage");
       showStatus("Preset diduplikasi: " + newName, "success");
     };
 
@@ -1796,8 +2155,8 @@
       menu.classList.add("hidden");
       preset.pinned = !preset.pinned;
       saveConfig();
-      renderExportList();
-      renderManageList();
+      renderPresetList("export");
+      renderPresetList("manage");
     };
 
     document.getElementById("ctxDeletePreset").onclick = function () {
@@ -1811,8 +2170,8 @@
       }
       config.presets = config.presets.filter(function (x) { return x.id !== preset.id; });
       saveConfig();
-      renderExportList();
-      renderManageList();
+      renderPresetList("export");
+      renderPresetList("manage");
     };
   }
 
@@ -1889,7 +2248,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.75";
+  var CURRENT_VERSION = "1.0.76";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {
@@ -2011,9 +2370,10 @@
       var lbl = document.createElement("label");
       lbl.className = "check-item";
       lbl.setAttribute("data-name", (p.name || "").toLowerCase());
+      var hostTag = p.aeOutputModule ? "[AE] " : "[PR] ";
       lbl.innerHTML =
         '<input type="checkbox" class="modal-preset-chk" data-idx="' + idx + '" checked />' +
-        "<span>" + escapeHtml(p.name) + "</span>";
+        "<span>" + escapeHtml(hostTag + p.name) + "</span>";
       listEl.appendChild(lbl);
     });
 
@@ -2200,7 +2560,11 @@
                   return {
                     id: newId,
                     name: p.name,
+                    category: p.category || "",
+                    color: p.color || "",
+                    pinned: !!p.pinned,
                     eprPath: newEprPath,
+                    aeOutputModule: p.aeOutputModule || "",
                     ext: p.ext || ".mp4",
                     template: p.template || "{seq}",
                     relPath: p.relPath || ""
@@ -2223,8 +2587,8 @@
                 }
 
                 saveConfig();
-                renderManageList();
-                renderExportList();
+                renderPresetList("manage");
+                renderPresetList("export");
                 showStatus("Berhasil import " + importedPresets.length + " preset!", "success");
               } catch (e) {
                 showStatus("Error import paket: " + e.message, "error");

@@ -24,7 +24,7 @@
         <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
         <button class="dropdown-item" id="btnOpenSettings" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Settings...</button>
         <button class="dropdown-item" id="btnCheckUpdate">Check Update</button>
-        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.75</div>
+        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.76</div>
         <div id="licSlotsInfo"
           style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
         <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
@@ -46,7 +46,7 @@
       <div class="row" style="margin-bottom:0; gap:6px;">
         <div class="toggle-group" id="modeToggle" style="flex:1;">
           <button class="toggle-btn active" data-val="ame">Media Encoder</button>
-          <button class="toggle-btn" data-val="premiere">Direct Premiere</button>
+          <button class="toggle-btn" id="btnDirectMode" data-val="premiere">Direct</button>
         </div>
         <button id="btnToggleAdv" class="btn-icon" title="Opsi Export (Range & Konflik)" style="padding:5px 8px;">⚙</button>
       </div>
@@ -56,8 +56,8 @@
           <div style="flex:1">
             <label>Range</label>
             <select id="workAreaSelect">
-              <option value="1">Sequence In / Out</option>
-              <option value="0">Entire Sequence</option>
+              <option id="optWorkAreaInOut" value="1">Sequence In / Out</option>
+              <option id="optWorkAreaEntire" value="0">Entire</option>
               <option value="2">Work Area</option>
             </select>
           </div>
@@ -100,11 +100,12 @@
         </div>
       </div>
 
-      <div style="margin-bottom:8px;">
+      <div id="presetEprGroup" style="margin-bottom:8px;">
         <label>File Preset (.epr)</label>
-        <div class="row">
-          <input type="text" id="presetEpr" placeholder="Pilih file .epr..." readonly />
+        <div class="row" style="position:relative;">
+          <input type="text" id="presetEpr" autocomplete="off" placeholder="Cari / pilih .epr otomatis, atau Browse..." />
           <button id="btnBrowseEpr" class="btn-small">Browse</button>
+          <div id="eprPickerDropdown" class="dropdown-menu hidden" style="left:0; right:0; top:100%; max-height:200px; overflow-y:auto;"></div>
         </div>
       </div>
 
@@ -136,10 +137,11 @@
       </div>
 
       <div id="aeOutputModuleGroup" class="hidden" style="margin-bottom:8px;">
-        <label>Output Module Template (AE Render Queue)</label>
-        <select id="presetAeOutputModule">
-          <option value="">-- Gunakan Default AE --</option>
-        </select>
+        <label>Output Module Templates (After Effects)</label>
+        <div class="row" style="position:relative;">
+          <input type="text" id="presetAeOutputModule" autocomplete="off" placeholder="Cari / pilih Output Module Template..." />
+          <div id="aeOmDropdown" class="dropdown-menu hidden" style="left:0; right:0; top:100%; max-height:200px; overflow-y:auto;"></div>
+        </div>
       </div>
 
       <div style="margin-bottom:8px;">
@@ -189,8 +191,7 @@
           <span class="token-pill" data-target="globalRelPath" data-token="{seq}">{seq}</span>
           <span class="token-pill" data-target="globalRelPath" data-token="{proj}">{proj}</span>
         </div>
-        <div class="token-hint">Gunakan <b>..</b> untuk naik 1 folder dari lokasi .prproj. Kosongkan untuk folder yang
-          sama dengan .prproj.</div>
+        <div id="hintGlobalRelPath" class="token-hint">Gunakan <b>..</b> untuk naik 1 folder dari lokasi file project. Kosongkan untuk folder yang sama dengan file project.</div>
       </div>
 
       <div class="row">
@@ -269,9 +270,9 @@
 
   <div id="multiSeqModal" class="modal-backdrop hidden">
     <div class="modal-box">
-      <div id="multiSeqTitle" class="modal-header">Export Banyak Sequence?</div>
+      <div id="multiSeqTitle" class="modal-header">Batch</div>
       <div class="modal-body">
-        <div id="multiSeqSubtitle" style="font-size:11px; color:#ccc; margin-bottom:6px;">Terdeteksi beberapa sequence terpilih di Project Panel:</div>
+        <div id="multiSeqSubtitle" style="font-size:11px; color:#ccc; margin-bottom:6px;">Terdeteksi beberapa item terpilih di Project Panel:</div>
         <div id="multiSeqProgressWrap" class="hidden" style="width:100%; height:6px; background:#2a2a2a; border-radius:3px; overflow:hidden; margin-bottom:8px;">
           <div id="multiSeqProgressBar" style="width:0%; height:100%; background:#1473e6; transition:width 0.2s;"></div>
         </div>
@@ -280,7 +281,7 @@
       <div class="modal-footer" style="flex-wrap:wrap; gap:6px;">
         <button id="btnMultiSeqCancel" class="btn-small">Cancel</button>
         <button id="btnMultiSeqActive" class="btn-small">Active Only</button>
-        <button id="btnMultiSeqAll" class="btn-primary" style="width:auto; padding:6px 12px;">Export All</button>
+        <button id="btnMultiSeqAll" class="btn-primary" style="width:auto; padding:6px 12px;">All</button>
       </div>
     </div>
   </div>

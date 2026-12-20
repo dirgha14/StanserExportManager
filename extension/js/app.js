@@ -3543,7 +3543,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.1.0";
+  var CURRENT_VERSION = "1.1.1";
   var UPDATE_REPO_BASE = "https://github.com/dirgha14/k9x4m2-pkg/releases";
   var VERSION_URL = UPDATE_REPO_BASE + "/latest/download/version.json";
 
@@ -3787,13 +3787,35 @@
           ];
           fs.writeFileSync(tempScript, psLines.join("\r\n"), "utf8");
 
-          var child = cp.spawn("powershell.exe", [
-            "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", tempScript
-          ], { detached: true, stdio: "ignore" });
-          child.unref();
+          // Luncurkan lewat WMI Win32_Process agar 100% lepas dari process tree Adobe CEP
+          var launchCmd = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + tempScript + '"';
+          var wmiCmd = '([wmiclass]"Win32_Process").Create(\'' + launchCmd.replace(/'/g, "''") + '\') | Out-Null';
+          cp.execFile("powershell.exe", ["-NoProfile", "-Command", wmiCmd], function (wErr) {
+            if (wErr) {
+              try {
+                var child = cp.spawn("powershell.exe", [
+                  "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", tempScript
+                ], { detached: true, stdio: "ignore" });
+                child.unref();
+              } catch (e) { }
+            }
+          });
 
-          var extraNote = opts.isRollback ? " (Auto-update dijeda)" : "";
-          showStatus("Paket" + verLabel + " siap!" + extraNote + " Tutup Premiere Pro & After Effects untuk menyelesaikan pemasangan.", "success");
+          // Tampilkan overlay mandatory hitam pekat (90% opacity) meminta restart Adobe
+          var overlay = document.getElementById("restartRequiredOverlay");
+          var ovTitle = document.getElementById("restartOverlayTitle");
+          var ovDesc = document.getElementById("restartOverlayDesc");
+          if (overlay) {
+            if (ovTitle) ovTitle.textContent = (opts.isRollback ? "Rollback" : "Update") + verLabel + " Siap Dipasang";
+            if (ovDesc) {
+              ovDesc.innerHTML =
+                "Paket <b>Stanser Panel" + escapeHtml(verLabel) + "</b> sudah lolos verifikasi keamanan." +
+                (opts.isRollback ? "<br/><i>(Auto-update dijeda otomatis)</i>" : "") +
+                "<br/><br/>Tutup total <b>Adobe Premiere Pro &amp; After Effects</b> sekarang, tunggu 2 detik, lalu buka ulang untuk menyelesaikan pemasangan otomatis.";
+            }
+            overlay.classList.remove("hidden");
+          }
+          showStatus("Paket" + verLabel + " siap! Tutup Premiere Pro & After Effects untuk menyelesaikan pemasangan.", "success");
         });
       } catch (e) {
         cleanupTemp();

@@ -26,6 +26,8 @@
       hostBadgeEl.style.color = isAE ? "#b8b8ff" : "#ea9eff";
     }
   }
+  var syncCompactTokenEditorFromInput = null;
+  var refreshCompactTokenEditorsForHost = null;
   function applyHostUI() {
     applyHostBadge();
     var directBtn = document.getElementById("btnDirectMode") || document.querySelector('#modeToggle .toggle-btn[data-val="premiere"]');
@@ -56,6 +58,9 @@
     });
     if (typeof updateAEGlobalBarVisibility === "function") {
       updateAEGlobalBarVisibility();
+    }
+    if (typeof refreshCompactTokenEditorsForHost === "function") {
+      refreshCompactTokenEditorsForHost();
     }
   }
   applyHostUI();
@@ -108,21 +113,21 @@
   ];
 
   var BUILTIN_AE_RENDERPASS_PRESETS = [
-    { id: "def_ae_rp_output", name: "OUTPUT", category: "Output", ext: ".mov", aeOutputModule: "MOV 4444", script: "RenderPass/_modular/renderpass_output.jsx" },
-    { id: "def_ae_rp_pisahan", name: "PISAHAN", category: "Output", ext: ".mov", aeOutputModule: "MOV RGBA", script: "RenderPass/_modular/renderpass_pisahan.jsx" },
-    { id: "def_ae_rp_wip", name: "WIP", category: "Work in Progress", ext: ".mp4", aeOutputModule: "H.264 - Match Render Settings - 40 Mbps", script: "RenderPass/wip.jsx" },
-    { id: "def_ae_rp_wip_still", name: "WIP STILL", category: "Work in Progress", ext: ".png", aeOutputModule: "Still PNG", script: "RenderPass/wip_still.jsx" },
-    { id: "def_ae_rp_prerender_nama", name: "Prerender (Nama)", category: "Render ke Folder Nama", ext: ".mov", aeOutputModule: "MOV 4444", script: "RenderPass/prerender_nama.jsx" },
-    { id: "def_ae_rp_video", name: "VIDEO", category: "Pre-render", ext: ".mov", aeOutputModule: "MOV 4444", script: "RenderPass/_modular/renderpass_prerender_video.jsx" },
-    { id: "def_ae_rp_rgba", name: "RGBA", category: "Pre-render", ext: ".mov", aeOutputModule: "MOV RGBA", script: "RenderPass/_modular/renderpass_prerender_rgba.jsx" },
-    { id: "def_ae_rp_still", name: "STILL", category: "Pre-render", ext: ".png", aeOutputModule: "Still PNG", script: "RenderPass/prerender_still.jsx" },
-    { id: "def_ae_rp_matte", name: "MATTE", category: "Pre-render", ext: ".mp4", aeOutputModule: "H.264 - Match Render Settings - 40 Mbps", script: "RenderPass/_modular/renderpass_prerender_matte.jsx" },
-    { id: "def_ae_rp_psd", name: "PSD", category: "Photoshop", ext: ".psd", aeOutputModule: "Still PSD", script: "RenderPass/PSD.jsx" },
-    { id: "def_ae_rp_png", name: "PNG", category: "Photoshop", ext: ".png", aeOutputModule: "Still PNG", script: "RenderPass/PNG STILL.jsx" },
-    { id: "def_ae_rp_grad_comp", name: "GRAD COMP", category: "Grading Compose", ext: ".mov", aeOutputModule: "MOV 4444", script: "RenderPass/_modular/renderpass_to_gradcomp.jsx" },
-    { id: "def_ae_rp_bkd", name: "BKD", category: "Baked Online", ext: ".mov", aeOutputModule: "MOV 4444", script: "RenderPass/_modular/renderpass_bkd.jsx" },
-    { id: "def_ae_rp_video_to_ai", name: "VIDEO TO AI", category: "Render AI", ext: ".mp4", aeOutputModule: "H.264 - Match Render Settings - 40 Mbps", script: "RenderPass/VIDEO_TO_AI.jsx" },
-    { id: "def_ae_rp_image_to_ai", name: "IMAGE TO AI", category: "Render AI", ext: ".png", aeOutputModule: "Still PNG", script: "RenderPass/IMAGE_TO_AI.jsx" }
+    { id: "def_ae_rp_output", name: "OUTPUT", category: "Output", ext: ".mov", template: "{seq}", relPath: "../../06. COMPOSITE FOOTAGE/COMPOSITION/_OUTPUT", aeOutputModule: "MOV 4444", script: "RenderPass/_modular/renderpass_output.jsx" },
+    { id: "def_ae_rp_pisahan", name: "PISAHAN", category: "Output", ext: ".mov", template: "{seq}", relPath: "../../06. COMPOSITE FOOTAGE/COMPOSITION/_OUTPUT", aeOutputModule: "MOV RGBA", script: "RenderPass/_modular/renderpass_pisahan.jsx" },
+    { id: "def_ae_rp_wip", name: "WIP", category: "Work in Progress", ext: ".mp4", template: "{seq}", relPath: "../../00. OUTPUTS/3. ONLINE/PREVIEW WIP", aeOutputModule: "H.264 - Match Render Settings - 40 Mbps", script: "RenderPass/_modular/renderpass_wip.jsx" },
+    { id: "def_ae_rp_wip_still", name: "WIP STILL", category: "Work in Progress", ext: ".png", template: "{seq}", relPath: "../../00. OUTPUTS/3. ONLINE/PREVIEW WIP", aeOutputModule: "Still PNG", script: "RenderPass/_modular/renderpass_wip_still.jsx" },
+    { id: "def_ae_rp_prerender_nama", name: "Prerender (Nama)", category: "Render ke Folder Nama", ext: ".mov", template: "{seq}", relPath: "", aeOutputModule: "MOV 4444", script: "RenderPass/prerender_nama.jsx" },
+    { id: "def_ae_rp_video", name: "VIDEO", category: "Pre-render", ext: ".mov", template: "{seq}", relPath: "../../06. COMPOSITE FOOTAGE/COMPOSITION/PRERENDER", aeOutputModule: "MOV 4444", script: "RenderPass/_modular/renderpass_prerender_video.jsx" },
+    { id: "def_ae_rp_rgba", name: "RGBA", category: "Pre-render", ext: ".mov", template: "{seq}", relPath: "../../06. COMPOSITE FOOTAGE/COMPOSITION/PRERENDER", aeOutputModule: "MOV RGBA", script: "RenderPass/_modular/renderpass_prerender_rgba.jsx" },
+    { id: "def_ae_rp_still", name: "STILL", category: "Pre-render", ext: ".png", template: "{seq}", relPath: "../../06. COMPOSITE FOOTAGE/COMPOSITION/PRERENDER", aeOutputModule: "Still PNG", script: "RenderPass/prerender_still.jsx" },
+    { id: "def_ae_rp_matte", name: "MATTE", category: "Pre-render", ext: ".mp4", template: "{seq}_matte", relPath: "../../06. COMPOSITE FOOTAGE/COMPOSITION/PRERENDER", aeOutputModule: "H.264 - Match Render Settings - 40 Mbps", script: "RenderPass/_modular/renderpass_prerender_matte.jsx" },
+    { id: "def_ae_rp_psd", name: "PSD", category: "Photoshop", ext: ".psd", template: "{seq}", relPath: "", aeOutputModule: "Still PSD", script: "RenderPass/PSD.jsx" },
+    { id: "def_ae_rp_png", name: "PNG", category: "Photoshop", ext: ".png", template: "{seq}", relPath: "", aeOutputModule: "Still PNG", script: "RenderPass/PNG STILL.jsx" },
+    { id: "def_ae_rp_grad_comp", name: "GRAD COMP", category: "Grading Compose", ext: ".mov", template: "{seq}_tgc", relPath: "../../06. COMPOSITE FOOTAGE/COMPOSITION/TO_GRAD_COMP", aeOutputModule: "MOV 4444", script: "RenderPass/_modular/renderpass_to_gradcomp.jsx" },
+    { id: "def_ae_rp_bkd", name: "BKD", category: "Baked Online", ext: ".mov", template: "{seq}", relPath: "../../13. BAKED ONLINE", aeOutputModule: "MOV 4444", script: "RenderPass/_modular/renderpass_bkd.jsx" },
+    { id: "def_ae_rp_video_to_ai", name: "VIDEO TO AI", category: "Render AI", ext: ".mp4", template: "{seq}", relPath: "", aeOutputModule: "H.264 - Match Render Settings - 40 Mbps", script: "RenderPass/VIDEO_TO_AI.jsx" },
+    { id: "def_ae_rp_image_to_ai", name: "IMAGE TO AI", category: "Render AI", ext: ".png", template: "{seq}", relPath: "", aeOutputModule: "Still PNG", script: "RenderPass/IMAGE_TO_AI.jsx" }
   ];
 
   function _normAeTemplateName(s) {
@@ -215,8 +220,8 @@
           aeOutputModule: rp.aeOutputModule,
           stanserScript: rp.script,
           ext: rp.ext,
-          template: "{seq}",
-          relPath: ""
+          template: rp.template || "{seq}",
+          relPath: rp.relPath || ""
         });
         changed = true;
       } else if (
@@ -225,11 +230,15 @@
         existingRp.category !== rp.category ||
         existingRp.ext !== rp.ext ||
         existingRp.aeOutputModule !== rp.aeOutputModule ||
+        existingRp.template !== (rp.template || "{seq}") ||
+        existingRp.relPath !== (rp.relPath || "") ||
         !existingRp.isBuiltIn
       ) {
         existingRp.name = rp.name;
         existingRp.stanserScript = rp.script;
         existingRp.category = rp.category;
+        existingRp.template = rp.template || "{seq}";
+        existingRp.relPath = rp.relPath || "";
         existingRp.ext = rp.ext;
         existingRp.aeOutputModule = rp.aeOutputModule;
         existingRp.isBuiltIn = true;
@@ -669,13 +678,18 @@
       (ctx.projectName || "Project").replace(/\.(prproj|aepx?)$/i, "")
     );
     var presetClean = sanitizeName(presetName || "Preset");
+    var scMatch = String(ctx.sequenceName || "").match(/SC\s*_?(\d+)([A-Za-z]{0,2})(?![A-Za-z0-9])/i);
+    var grMatch = !scMatch ? String(ctx.sequenceName || "").match(/(?:^|[_\-\s])(V\d+-\d+)(?![A-Za-z0-9])/i) : null;
+    var scClean = scMatch ? ("SC" + scMatch[1] + (scMatch[2] || "").toUpperCase()) : (grMatch ? grMatch[1].toUpperCase() : "SC");
 
     return String(template || "")
       .replace(/\{seq\}/gi, seqClean)
       .replace(/\{proj\}/gi, projClean)
       .replace(/\{preset\}/gi, presetClean)
       .replace(/\{date\}/gi, dateStr)
-      .replace(/\{time\}/gi, timeStr);
+      .replace(/\{time\}/gi, timeStr)
+      .replace(/\{sc\}/gi, scClean)
+      .replace(/\{prev_time\}/gi, timeStr);
   }
 
   function buildOutputPath(preset) {
@@ -983,9 +997,8 @@
         });
 
         var info = document.createElement("div");
-        info.className = "preset-btn";
+        info.className = "preset-btn is-static";
         applyPresetColor(info, p);
-        info.style.cursor = "default";
         info.innerHTML =
           '<div><div class="preset-name"><span class="ext-badge ext-' +
           escapeHtml(extClean) + '">' + escapeHtml(extClean) + "</span>" +
@@ -1071,7 +1084,6 @@
         sw.style.height = "14px";
         sw.style.borderRadius = "2px";
         sw.style.backgroundColor = hex;
-        sw.style.cursor = "pointer";
         sw.style.border = selectedColor === hex ? "2px solid #fff" : "1px solid rgba(255,255,255,0.15)";
         sw.onclick = function () { renderColorPicker(hex); };
         groupEl.appendChild(sw);
@@ -1090,6 +1102,10 @@
     document.getElementById("presetExt").value = latest.ext || ".mp4";
     document.getElementById("presetTemplate").value = latest.template || "{seq}";
     document.getElementById("presetRelPath").value = latest.relPath || "";
+    if (typeof syncCompactTokenEditorFromInput === "function") {
+      syncCompactTokenEditorFromInput("presetTemplate");
+      syncCompactTokenEditorFromInput("presetRelPath");
+    }
     var omSel = document.getElementById("presetAeOutputModule");
     if (omSel) omSel.value = latest.aeOutputModule || "";
     document.getElementById("btnCancelEdit").classList.remove("hidden");
@@ -1110,6 +1126,10 @@
     document.getElementById("presetExt").value = ".mp4";
     document.getElementById("presetTemplate").value = "{seq}";
     document.getElementById("presetRelPath").value = "";
+    if (typeof syncCompactTokenEditorFromInput === "function") {
+      syncCompactTokenEditorFromInput("presetTemplate");
+      syncCompactTokenEditorFromInput("presetRelPath");
+    }
     var omSelReset = document.getElementById("presetAeOutputModule");
     if (omSelReset) omSelReset.value = "";
     document.getElementById("btnCancelEdit").classList.add("hidden");
@@ -1358,6 +1378,7 @@
   }
 
   function initJsxBackupBridge() {
+    if (!isAE) return;
     var engine = window.StanserBackupEngine;
     if (!engine) return;
     var reqDir = engine.getJsxRequestDir();
@@ -1397,6 +1418,10 @@
         } catch (eRen) {
           fs.writeFileSync(target, raw, "utf8");
           try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch (eRm) { }
+        }
+        var safeBkId = String(requestId || "").replace(/[^a-zA-Z0-9_\-\.]/g, "");
+        if (cs && safeBkId) {
+          cs.evalScript("if (typeof $.global.__stanserCepBackupResolve === 'function') { $.global.__stanserCepBackupResolve('" + safeBkId + "'); } else if (typeof $.global.__stanserCepBackupPoll === 'function') { $.global.__stanserCepBackupPoll('" + safeBkId + "'); }");
         }
       } catch (eW) {
         engine.appendDebugLog("JSX_BRIDGE", "writeJsxResult failed (" + requestId + "): " + (eW && eW.message ? eW.message : String(eW)));
@@ -1522,7 +1547,112 @@
       } catch (eCtrl) { }
     }
 
+    var _openedConfirmReqIds = {};
+    var _notifiedConfirmResIds = {};
+    // Bersihkan sisa file request/result lama saat panel baru dibuka agar dialog tidak muncul sendiri
+    try {
+      var _initReqDir = path.join(os.homedir(), "AppData", "Roaming", "QuickExportManager", "jsx_confirm_requests");
+      if (fs.existsSync(_initReqDir)) {
+        fs.readdirSync(_initReqDir).forEach(function (f) {
+          if (/\.json$/i.test(f)) {
+            try { fs.unlinkSync(path.join(_initReqDir, f)); } catch (eRmInit) { }
+          }
+        });
+      }
+      var _initResDir = path.join(os.homedir(), "AppData", "Roaming", "QuickExportManager", "jsx_confirm_results");
+      if (fs.existsSync(_initResDir)) {
+        fs.readdirSync(_initResDir).forEach(function (f) {
+          if (/\.json$/i.test(f)) {
+            _notifiedConfirmResIds[f] = true;
+          }
+        });
+      }
+    } catch (eCleanInit) { }
+    function appendConfirmDebugLog(msg) {
+      try {
+        var logPath = path.join(os.homedir(), "AppData", "Roaming", "QuickExportManager", "confirm_debug_log.txt");
+        fs.appendFileSync(logPath, "[" + new Date().toISOString() + "] [PANEL] " + msg + "\r\n", "utf8");
+      } catch (eLog) { }
+    }
+    function notifyExtendScriptConfirmDone(reqId) {
+      var safeId = String(reqId || "").replace(/[^a-zA-Z0-9_\-\.]/g, "");
+      if (!safeId || !cs) return;
+      _notifiedConfirmResIds[safeId + ".json"] = true;
+      try {
+        var resFile = path.join(os.homedir(), "AppData", "Roaming", "QuickExportManager", "jsx_confirm_results", safeId + ".json");
+        if (fs.existsSync(resFile)) {
+          var parsedRes = JSON.parse(fs.readFileSync(resFile, "utf8"));
+          if (parsedRes && parsedRes.action === "render") {
+            var dirToSave = parsedRes.confirmedFinalDir || parsedRes.confirmedOutputFolderPath || "";
+            if (dirToSave) {
+              dirToSave = String(dirToSave).replace(/^\/([a-zA-Z])\//, function (_, d) { return d.toUpperCase() + ":/"; }).replace(/\//g, "\\");
+              config.lastOutputDir = dirToSave;
+              saveConfig(true);
+            }
+          }
+        }
+      } catch (eLastDir) { }
+      cs.evalScript("if (typeof $.global.__stanserCepConfirmResolve === 'function') { $.global.__stanserCepConfirmResolve('" + safeId + "'); } else if (typeof $.global.__stanserCepConfirmPoll === 'function') { $.global.__stanserCepConfirmPoll('" + safeId + "'); }");
+    }
+    function pollConfirmRequests() {
+      try {
+        var reqDir = path.join(os.homedir(), "AppData", "Roaming", "QuickExportManager", "jsx_confirm_requests");
+        if (fs.existsSync(reqDir)) {
+          var files = fs.readdirSync(reqDir).filter(function (f) { return /\.json$/i.test(f); });
+          if (files.length > 0) {
+            var latest = files[files.length - 1];
+            if (!_openedConfirmReqIds[latest]) {
+              _openedConfirmReqIds[latest] = true;
+              appendConfirmDebugLog("Found request: " + latest + " -> calling requestOpenExtension(com.anmax.quickexportmanager.confirm)");
+              try {
+                cs.requestOpenExtension("com.anmax.quickexportmanager.confirm", "");
+                appendConfirmDebugLog("requestOpenExtension returned without throwing.");
+              } catch (eReq) {
+                appendConfirmDebugLog("requestOpenExtension ERROR: " + (eReq && eReq.message ? eReq.message : String(eReq)));
+              }
+            }
+          }
+        }
+        var cResDir = path.join(os.homedir(), "AppData", "Roaming", "QuickExportManager", "jsx_confirm_results");
+        if (fs.existsSync(cResDir)) {
+          var resFiles = fs.readdirSync(cResDir).filter(function (f) { return /\.json$/i.test(f); });
+          resFiles.forEach(function (rf) {
+            if (!_notifiedConfirmResIds[rf]) {
+              _notifiedConfirmResIds[rf] = true;
+              notifyExtendScriptConfirmDone(rf.replace(/\.json$/i, ""));
+            }
+          });
+        }
+      } catch (ePollConf) {
+        appendConfirmDebugLog("pollConfirmRequests ERROR: " + String(ePollConf));
+      }
+    }
+    var _aeBridgeWatchers = [];
+    function watchDirEventDriven(dirPath, onChange) {
+      try {
+        if (!fs.existsSync(dirPath)) fs.mkdirSync(dirPath, { recursive: true });
+        var w = fs.watch(dirPath, function () { onChange(); });
+        _aeBridgeWatchers.push(w);
+      } catch (eWatch) { }
+    }
+    watchDirEventDriven(path.join(os.homedir(), "AppData", "Roaming", "QuickExportManager", "jsx_confirm_requests"), pollConfirmRequests);
+    watchDirEventDriven(path.join(os.homedir(), "AppData", "Roaming", "QuickExportManager", "jsx_confirm_results"), pollConfirmRequests);
+    watchDirEventDriven(reqDir, processPendingRequests);
+    watchDirEventDriven(engine.getDefaultStateDir(), pollControlFile);
+    window.addEventListener("beforeunload", function () {
+      _aeBridgeWatchers.forEach(function (w) { try { w.close(); } catch (e) { } });
+      _aeBridgeWatchers = [];
+    });
+
     if (typeof cs.addEventListener === "function") {
+      cs.addEventListener("com.anmax.quickexportmanager.jsx.confirm_request", function (ev) {
+        appendConfirmDebugLog("Event jsx.confirm_request received: " + (ev && ev.data ? ev.data : ""));
+        pollConfirmRequests();
+      });
+      cs.addEventListener("com.anmax.quickexportmanager.confirm_done", function (ev) {
+        var doneId = ev && ev.data ? String(ev.data).trim() : "";
+        if (doneId) notifyExtendScriptConfirmDone(doneId);
+      });
       cs.addEventListener(engine.EVENT_JSX_BACKUP_REQUEST, function () {
         processPendingRequests();
       });
@@ -1535,10 +1665,6 @@
         });
       }
     }
-    setInterval(function () {
-      processPendingRequests();
-      pollControlFile();
-    }, 180);
     processPendingRequests();
     engine.appendDebugLog("JSX_BRIDGE", "JSX backup bridge active (dir=" + reqDir + ")");
   }
@@ -1739,17 +1865,83 @@
     });
   }
 
+  function splitRelPathForAEConfirm(rawRelPath, projDir) {
+    var raw = String(rawRelPath || "").trim().replace(/\\/g, "/");
+    if (!raw) return { baseAbsPath: "", subfolderChain: [] };
+    var segs = raw.split("/");
+    var baseSegs = [];
+    var chain = [];
+    var hitToken = false;
+    var projClean = sanitizeName((ctx.projectName || "Project").replace(/\.(prproj|aepx?)$/i, ""));
+    var seqClean = sanitizeName(ctx.sequenceName || termSeq);
+
+    for (var i = 0; i < segs.length; i++) {
+      var s = segs[i];
+      if (!s) continue;
+      var hasTok = /\{(?:date|time|prev_time|sc|seq|proj)\}/i.test(s);
+      if (!hitToken && !hasTok) {
+        baseSegs.push(s);
+      } else {
+        hitToken = true;
+        var low = s.toLowerCase();
+        if (low === "{date}") chain.push({ mode: 9, custom: "" });
+        else if (low === "{time}") chain.push({ mode: 10, custom: "" });
+        else if (low === "{prev_time}") chain.push({ mode: 2, custom: "" });
+        else if (low === "{sc}") chain.push({ mode: 3, custom: "" });
+        else if (low === "{proj}") chain.push({ mode: 7, custom: projClean });
+        else if (low === "{seq}") chain.push({ mode: 7, custom: seqClean });
+        else chain.push({ mode: 7, custom: formatTokens(s, "") });
+      }
+    }
+    var baseRel = baseSegs.join("/");
+    var baseAbs = "";
+    if (baseRel && projDir) {
+      baseAbs = path.resolve(projDir, baseRel).replace(/\\/g, "/");
+    } else if (baseRel) {
+      baseAbs = baseRel;
+    }
+    return { baseAbsPath: baseAbs, subfolderChain: chain };
+  }
+
   function runExport(preset) {
-    if (isAE && preset.stanserScript) {
-      runStanserAEScript(preset.stanserScript);
+    if (isAE) {
+      var aeRange = parseInt(config.aeWorkArea !== undefined ? config.aeWorkArea : 0, 10) === 2 ? "workarea" : "comp";
+      var aeConflict = config.conflict || "ask";
+      if (preset.stanserScript) {
+        runStanserAEScript(preset.stanserScript, "", {
+          range: aeRange,
+          conflict: aeConflict,
+          dateFormat: config.dateFormat || "YYMMDD",
+          timeFormat: config.timeFormat || "HH.mm"
+        });
+        return;
+      }
+      if (!preset.aeOutputModule) {
+        showStatus("Output Module Template AE belum dipilih pada preset ini.", "error");
+        return;
+      }
+      refreshContext(function () {
+        var effectiveRel = (preset.relPath || "").trim() || (config.globalRelPath || "").trim();
+        var splitInfo = splitRelPathForAEConfirm(effectiveRel, ctx.projectDir || "");
+        runStanserAEScript("RenderPass/_modular/renderpass_output.jsx", "", {
+          presetId: preset.id || "",
+          presetName: preset.name || "Default",
+          outputModule: preset.aeOutputModule,
+          overrideBaseAbsPath: splitInfo.baseAbsPath,
+          overrideSubfolderChain: splitInfo.subfolderChain,
+          template: preset.template || "{seq}",
+          globalPrefix: config.globalPrefix || "",
+          globalSuffix: config.globalSuffix || "",
+          dateFormat: config.dateFormat || "YYMMDD",
+          timeFormat: config.timeFormat || "HH.mm",
+          range: aeRange,
+          conflict: aeConflict
+        });
+      });
       return;
     }
     if (!isAE && !fs.existsSync(preset.eprPath)) {
       showStatus("File .epr tidak ditemukan: " + preset.eprPath, "error");
-      return;
-    }
-    if (isAE && !preset.aeOutputModule) {
-      showStatus("Output Module Template AE belum dipilih pada preset ini.", "error");
       return;
     }
 
@@ -2046,6 +2238,11 @@
       document.getElementById("globalSuffix").value = config.globalSuffix || "";
       document.getElementById("globalDateFormat").value = config.dateFormat || "YYMMDD";
       document.getElementById("globalTimeFormat").value = config.timeFormat || "HH.mm";
+      if (typeof syncCompactTokenEditorFromInput === "function") {
+        syncCompactTokenEditorFromInput("globalRelPath");
+        syncCompactTokenEditorFromInput("globalPrefix");
+        syncCompactTokenEditorFromInput("globalSuffix");
+      }
     }
 
     document.getElementById("btnSaveGlobal").addEventListener("click", function () {
@@ -2117,6 +2314,9 @@
             val = rel === "" ? "." : rel;
           }
           document.getElementById(inputId).value = val;
+          if (typeof syncCompactTokenEditorFromInput === "function") {
+            syncCompactTokenEditorFromInput(inputId);
+          }
         }
       );
     }
@@ -2610,22 +2810,403 @@
       tokenTooltipEl.classList.remove("visible");
     }
 
-    document.querySelectorAll(".token-pill").forEach(function (pill) {
-      pill.addEventListener("click", function () {
-        hideTokenTooltip();
-        var targetId = pill.getAttribute("data-target");
-        var token = pill.getAttribute("data-token");
-        var input = document.getElementById(targetId);
-        input.value = input.value + token;
-        input.focus();
+    // === COMPACT DRAG & DROP TOKEN EDITORS (Edit Preset & Global Preset) ===
+    var _compactEditors = {};
+    var _compactDragData = null;
+
+    function getCompactTokenLabel(tok) {
+      var low = String(tok || "").toLowerCase();
+      if (low === "{seq}") return isAE ? "Comp" : "Sequence";
+      if (low === "{proj}") return "Project";
+      if (low === "{preset}") return "Preset";
+      if (low === "{date}") return "Tanggal";
+      if (low === "{time}") return "Jam";
+      if (low === "{prev_time}") return "Jam Sebelumnya";
+      if (low === "{sc}") return "SC";
+      return tok;
+    }
+
+    function createCompactTokenEditor(opts) {
+      var inputEl = document.getElementById(opts.inputId);
+      var wrapEl = document.getElementById(opts.wrapId);
+      var editorEl = document.getElementById(opts.editorId);
+      var clearBtn = document.getElementById(opts.clearBtnId);
+      var paletteEl = document.getElementById(opts.paletteId);
+      if (!inputEl || !wrapEl || !editorEl || !paletteEl) return null;
+
+      var sepChar = opts.sep || "_";
+      var isFolder = (sepChar === "/");
+      var keepDefaultSeq = !!opts.keepDefaultSeq;
+
+      function updateClearBtn() {
+        if (!clearBtn) return;
+        var val = (inputEl.value || "").trim();
+        var hasContent = keepDefaultSeq ? (val !== "" && val.toLowerCase() !== "{seq}") : !!val;
+        clearBtn.classList.toggle("hidden", !hasContent);
+      }
+
+      function serializeEditorToInput() {
+        var out = "";
+        for (var i = 0; i < editorEl.childNodes.length; i++) {
+          var n = editorEl.childNodes[i];
+          if (n.nodeType === 3) {
+            out += String(n.nodeValue || "").replace(/\u200B/g, "");
+          } else if (n.nodeType === 1 && n.classList) {
+            if (n.classList.contains("mini-inline-chip")) {
+              out += n.getAttribute("data-token") || "";
+            } else if (!n.classList.contains("mini-drop-placeholder")) {
+              out += String(n.textContent || "").replace(/\u200B/g, "");
+            }
+          }
+        }
+        out = out.replace(/\r?\n/g, "");
+        inputEl.value = out;
+        updateClearBtn();
+      }
+
+      function createChipNode(tok) {
+        var chip = document.createElement("span");
+        chip.className = "mini-inline-chip";
+        chip.contentEditable = "false";
+        chip.draggable = true;
+        chip.setAttribute("data-token", tok);
+        chip.textContent = getCompactTokenLabel(tok);
+        chip.title = "Seret untuk geser posisi, atau tarik keluar untuk hapus";
+
+        chip.addEventListener("dragstart", function (ev) {
+          _compactDragData = { source: "inline", editorId: opts.editorId, el: chip, token: tok, droppedInside: false };
+          try { ev.dataTransfer.setData("text/plain", tok); } catch (e) {}
+          ev.dataTransfer.effectAllowed = "move";
+          setTimeout(function () {
+            if (_compactDragData && _compactDragData.el === chip) {
+              chip.classList.add("is-drag-source");
+            }
+          }, 0);
+        });
+        chip.addEventListener("dragend", function () {
+          chip.classList.remove("is-drag-source");
+          if (_compactDragData && _compactDragData.source === "inline" && _compactDragData.el === chip && !_compactDragData.droppedInside) {
+            if (keepDefaultSeq && tok.toLowerCase() === "{seq}") {
+              _compactDragData = null;
+              clearMiniGaps();
+              return;
+            }
+            var prev = chip.previousSibling;
+            var next = chip.nextSibling;
+            if (chip.parentNode) chip.parentNode.removeChild(chip);
+            if (prev && prev.nodeType === 3 && prev.nodeValue.slice(-1) === sepChar) {
+              prev.nodeValue = prev.nodeValue.slice(0, -1);
+            } else if (next && next.nodeType === 3 && next.nodeValue.charAt(0) === sepChar) {
+              next.nodeValue = next.nodeValue.slice(1);
+            }
+            editorEl.normalize();
+            serializeEditorToInput();
+          }
+          _compactDragData = null;
+          clearMiniGaps();
+        });
+        return chip;
+      }
+
+      function renderFromInput() {
+        var raw = String(inputEl.value || "");
+        editorEl.innerHTML = "";
+        var parts = raw.split(/(\{(?:seq|proj|preset|date|time|prev_time|sc)\})/gi);
+        parts.forEach(function (part) {
+          if (!part) return;
+          if (/^\{(?:seq|proj|preset|date|time|prev_time|sc)\}$/i.test(part)) {
+            editorEl.appendChild(createChipNode(part.toLowerCase()));
+          } else {
+            editorEl.appendChild(document.createTextNode(part));
+          }
+        });
+        editorEl.normalize();
+        updateClearBtn();
+      }
+
+      function renderPalette() {
+        paletteEl.innerHTML = "";
+        var toks = opts.getTokens();
+        toks.forEach(function (tok) {
+          var card = document.createElement("span");
+          card.className = "mini-token-card";
+          card.draggable = true;
+          card.setAttribute("data-token", tok);
+          card.textContent = getCompactTokenLabel(tok);
+          card.title = "Seret ke kolom di atas, atau klik untuk menambahkan";
+
+          card.addEventListener("dragstart", function (ev) {
+            _compactDragData = { source: "palette", editorId: opts.editorId, token: tok };
+            try { ev.dataTransfer.setData("text/plain", tok); } catch (e) {}
+            ev.dataTransfer.effectAllowed = "copy";
+          });
+          card.addEventListener("dragend", function () {
+            _compactDragData = null;
+            clearMiniGaps();
+          });
+          card.addEventListener("click", function () {
+            appendTokenWithSep(tok);
+          });
+          paletteEl.appendChild(card);
+        });
+      }
+
+      function appendTokenWithSep(tok) {
+        var cur = inputEl.value || "";
+        if (cur && cur.slice(-1) !== sepChar && cur.slice(-1) !== "\\" && cur.slice(-1) !== "/") {
+          editorEl.appendChild(document.createTextNode(sepChar));
+        }
+        editorEl.appendChild(createChipNode(tok));
+        editorEl.normalize();
+        serializeEditorToInput();
+      }
+
+      function clearMiniGaps() {
+        wrapEl.classList.remove("is-drag-over");
+        editorEl.querySelectorAll(".mini-drop-placeholder").forEach(function (g) {
+          if (g.parentNode) g.parentNode.removeChild(g);
+        });
+      }
+
+      function collapseMiniGaps() {
+        editorEl.querySelectorAll(".mini-drop-placeholder.is-open").forEach(function (oldG) {
+          oldG.classList.remove("is-open");
+          setTimeout(function () {
+            if (oldG && oldG.parentNode && !oldG.classList.contains("is-open")) {
+              oldG.parentNode.removeChild(oldG);
+            }
+          }, 200);
+        });
+      }
+
+      function getMiniSlots() {
+        var slots = [];
+        for (var i = 0; i < editorEl.childNodes.length; i++) {
+          var ch = editorEl.childNodes[i];
+          if (ch.nodeType === 1 && ch.classList && ch.classList.contains("mini-drop-placeholder")) continue;
+          if (ch.nodeType === 1 && ch.classList && ch.classList.contains("mini-inline-chip")) {
+            var rc = ch.getBoundingClientRect();
+            slots.push({ type: "before", ref: ch, x: rc.left });
+            slots.push({ type: "after", ref: ch, x: rc.right });
+          } else if (ch.nodeType === 3) {
+            var txt = ch.nodeValue || "";
+            if (!txt) continue;
+            try {
+              var r0 = document.createRange();
+              r0.setStart(ch, 0); r0.collapse(true);
+              slots.push({ type: "before", ref: ch, x: r0.getBoundingClientRect().left });
+              var r1 = document.createRange();
+              r1.setStart(ch, txt.length); r1.collapse(true);
+              slots.push({ type: "after", ref: ch, x: r1.getBoundingClientRect().left });
+            } catch (eR) {}
+          }
+        }
+        return slots;
+      }
+
+      var lastX = -999;
+      editorEl.addEventListener("dragover", function (ev) {
+        if (!_compactDragData) return;
+        ev.preventDefault();
+        wrapEl.classList.add("is-drag-over");
+        if (Math.abs(ev.clientX - lastX) < 4) return;
+        lastX = ev.clientX;
+
+        var slots = getMiniSlots();
+        var activeGap = editorEl.querySelector(".mini-drop-placeholder.is-open");
+        if (!slots.length) {
+          if (!activeGap) {
+            var eg = document.createElement("span");
+            eg.className = "mini-drop-placeholder";
+            eg.contentEditable = "false";
+            eg._slotKey = "empty";
+            editorEl.appendChild(eg);
+            void eg.offsetWidth;
+            eg.classList.add("is-open");
+          }
+          return;
+        }
+        var best = slots[0];
+        var bestIdx = 0;
+        var minD = Math.abs(ev.clientX - best.x);
+        for (var si = 1; si < slots.length; si++) {
+          var d = Math.abs(ev.clientX - slots[si].x);
+          if (d < minD) { minD = d; best = slots[si]; bestIdx = si; }
+        }
+        var key = best.type + ":" + bestIdx;
+        if (activeGap && activeGap._slotKey === key) return;
+
+        collapseMiniGaps();
+        var ng = document.createElement("span");
+        ng.className = "mini-drop-placeholder";
+        ng.contentEditable = "false";
+        ng._slotKey = key;
+        try {
+          if (best.type === "before") {
+            best.ref.parentNode.insertBefore(ng, best.ref);
+          } else {
+            best.ref.parentNode.insertBefore(ng, best.ref.nextSibling);
+          }
+          void ng.offsetWidth;
+          ng.classList.add("is-open");
+        } catch (eIns) {}
       });
-      pill.addEventListener("mouseenter", function () {
-        hideTokenTooltip();
-        tokenTooltipTimer = setTimeout(function () {
-          showTokenTooltip(pill);
-        }, 500);
+
+      editorEl.addEventListener("dragleave", function (ev) {
+        if (!wrapEl.contains(ev.relatedTarget)) {
+          lastX = -999;
+          wrapEl.classList.remove("is-drag-over");
+          collapseMiniGaps();
+        }
       });
-      pill.addEventListener("mouseleave", hideTokenTooltip);
+
+      editorEl.addEventListener("drop", function (ev) {
+        if (!_compactDragData) return;
+        ev.preventDefault();
+        lastX = -999;
+        wrapEl.classList.remove("is-drag-over");
+        var dd = _compactDragData;
+        dd.droppedInside = true;
+
+        var gap = editorEl.querySelector(".mini-drop-placeholder.is-open") || editorEl.querySelector(".mini-drop-placeholder");
+        editorEl.querySelectorAll(".mini-drop-placeholder").forEach(function (p) {
+          if (p !== gap && p.parentNode) p.parentNode.removeChild(p);
+        });
+
+        if (dd.source === "inline" && dd.el && dd.el.parentNode) {
+          var oldPrev = dd.el.previousSibling;
+          if (oldPrev && oldPrev.nodeType === 3 && oldPrev.nodeValue.slice(-1) === sepChar) {
+            oldPrev.nodeValue = oldPrev.nodeValue.slice(0, -1);
+          }
+          dd.el.parentNode.removeChild(dd.el);
+        }
+
+        var newChip = createChipNode(dd.token);
+        if (gap && gap.parentNode) {
+          gap.parentNode.insertBefore(newChip, gap);
+          gap.parentNode.removeChild(gap);
+        } else {
+          editorEl.appendChild(newChip);
+        }
+
+        // Insert smart separator around dropped chip
+        var pNode = newChip.previousSibling;
+        if (pNode) {
+          var pTxt = pNode.nodeType === 3 ? pNode.nodeValue : (pNode.textContent || "");
+          var lastC = pTxt.slice(-1);
+          if (pTxt && lastC !== sepChar && (!isFolder || (lastC !== "/" && lastC !== "\\"))) {
+            newChip.parentNode.insertBefore(document.createTextNode(sepChar), newChip);
+          }
+        }
+        var nNode = newChip.nextSibling;
+        if (nNode) {
+          var nTxt = nNode.nodeType === 3 ? nNode.nodeValue : (nNode.textContent || "");
+          var firstC = nTxt.charAt(0);
+          if (nTxt && firstC !== sepChar && (!isFolder || (firstC !== "/" && firstC !== "\\"))) {
+            newChip.parentNode.insertBefore(document.createTextNode(sepChar), newChip.nextSibling);
+          }
+        }
+
+        editorEl.normalize();
+        serializeEditorToInput();
+        _compactDragData = null;
+      });
+
+      editorEl.addEventListener("input", function () {
+        serializeEditorToInput();
+      });
+
+      editorEl.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          editorEl.blur();
+        }
+      });
+
+      if (clearBtn) {
+        clearBtn.addEventListener("click", function () {
+          inputEl.value = keepDefaultSeq ? "{seq}" : "";
+          renderFromInput();
+        });
+      }
+
+      renderPalette();
+      renderFromInput();
+
+      var inst = {
+        syncFromInput: renderFromInput,
+        refreshForHost: function () {
+          renderPalette();
+          renderFromInput();
+        }
+      };
+      _compactEditors[opts.inputId] = inst;
+      return inst;
+    }
+
+    syncCompactTokenEditorFromInput = function (inputId) {
+      if (_compactEditors[inputId]) _compactEditors[inputId].syncFromInput();
+    };
+
+    refreshCompactTokenEditorsForHost = function () {
+      Object.keys(_compactEditors).forEach(function (k) {
+        _compactEditors[k].refreshForHost();
+      });
+    };
+
+    createCompactTokenEditor({
+      inputId: "presetTemplate",
+      wrapId: "presetTemplateEditorWrap",
+      editorId: "presetTemplateEditor",
+      clearBtnId: "presetTemplateClearBtn",
+      paletteId: "presetTemplatePalette",
+      sep: "_",
+      keepDefaultSeq: true,
+      getTokens: function () { return ["{seq}", "{proj}", "{preset}", "{date}", "{time}", "{sc}"]; }
+    });
+    createCompactTokenEditor({
+      inputId: "presetRelPath",
+      wrapId: "presetRelPathEditorWrap",
+      editorId: "presetRelPathEditor",
+      clearBtnId: "presetRelPathClearBtn",
+      paletteId: "presetRelPathPalette",
+      sep: "/",
+      getTokens: function () {
+        return isAE
+          ? ["{date}", "{time}", "{prev_time}", "{sc}", "{seq}", "{proj}"]
+          : ["{date}", "{time}", "{sc}", "{seq}", "{proj}"];
+      }
+    });
+    createCompactTokenEditor({
+      inputId: "globalRelPath",
+      wrapId: "globalRelPathEditorWrap",
+      editorId: "globalRelPathEditor",
+      clearBtnId: "globalRelPathClearBtn",
+      paletteId: "globalRelPathPalette",
+      sep: "/",
+      getTokens: function () {
+        return isAE
+          ? ["{date}", "{time}", "{prev_time}", "{sc}", "{seq}", "{proj}"]
+          : ["{date}", "{time}", "{sc}", "{seq}", "{proj}"];
+      }
+    });
+    createCompactTokenEditor({
+      inputId: "globalPrefix",
+      wrapId: "globalPrefixEditorWrap",
+      editorId: "globalPrefixEditor",
+      clearBtnId: "globalPrefixClearBtn",
+      paletteId: "globalPrefixPalette",
+      sep: "_",
+      getTokens: function () { return ["{date}", "{time}", "{sc}", "{proj}", "{seq}"]; }
+    });
+    createCompactTokenEditor({
+      inputId: "globalSuffix",
+      wrapId: "globalSuffixEditorWrap",
+      editorId: "globalSuffixEditor",
+      clearBtnId: "globalSuffixClearBtn",
+      paletteId: "globalSuffixPalette",
+      sep: "_",
+      getTokens: function () { return ["{date}", "{time}", "{sc}", "{proj}", "{seq}"]; }
     });
 
     document.getElementById("btnOpenLastFolder").addEventListener("click", function () {
@@ -2948,7 +3529,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.87";
+  var CURRENT_VERSION = "1.0.88";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {
@@ -3376,11 +3957,12 @@
       .replace(/\n/g, "\\n");
   }
 
-  function runStanserAEScript(relPath, aspectRatioLabel) {
-    if (!isAE || !relPath) return;
+  function dispatchStanserAEScript(relPath, aspectRatioLabel, targetScope, presetOverride) {
     var ratioArg = aspectRatioLabel ? ('"' + escapeExtendScriptStr(aspectRatioLabel) + '"') : '""';
     var renderMode = (typeof config !== "undefined" && config && config.mode === "premiere") ? "direct" : "ame";
-    var cmd = 'STANSER_AE_runScript("' + escapeExtendScriptStr(relPath) + '", ' + ratioArg + ', "' + renderMode + '")';
+    var scopeArg = (targetScope === "all") ? '"all"' : '"active"';
+    var ovArg = presetOverride ? ('"' + escapeExtendScriptStr(JSON.stringify(presetOverride)) + '"') : '""';
+    var cmd = 'STANSER_AE_runScript("' + escapeExtendScriptStr(relPath) + '", ' + ratioArg + ', "' + renderMode + '", ' + scopeArg + ', ' + ovArg + ')';
     cs.evalScript(cmd, function (res) {
       var resStr = String(res || "");
       if (resStr.indexOf("ERR:") === 0) {
@@ -3389,6 +3971,53 @@
         var cnt = resStr.substring("OK:AME:".length);
         showStatus("Terkirim ke Media Encoder (" + cnt + " item).", "success");
       }
+    });
+  }
+
+  function runStanserAEScript(relPath, aspectRatioLabel, presetOverride) {
+    if (!isAE || !relPath) return;
+    cs.evalScript("QE_getSelectedSequences()", function (selRes) {
+      var selected = [];
+      try { selected = JSON.parse(selRes || "[]"); } catch (e) { selected = []; }
+
+      if (selected.length > 1) {
+        var modal = document.getElementById("multiSeqModal");
+        var listEl = document.getElementById("multiSeqList");
+        var subEl = document.getElementById("multiSeqSubtitle");
+        var progWrap = document.getElementById("multiSeqProgressWrap");
+        var progBar = document.getElementById("multiSeqProgressBar");
+        var btnCancel = document.getElementById("btnMultiSeqCancel");
+        var btnActive = document.getElementById("btnMultiSeqActive");
+        var btnAll = document.getElementById("btnMultiSeqAll");
+
+        document.getElementById("multiSeqTitle").textContent = "Antrekan " + selected.length + " " + termSeq + " Terpilih?";
+        subEl.textContent = "Terdeteksi beberapa " + termSeqLower + " terpilih di Project Panel:";
+        progWrap.classList.add("hidden");
+        progBar.style.width = "0%";
+        listEl.innerHTML = selected.map(function (s, idx) {
+          return "<div>" + (idx + 1) + ". " + escapeHtml(s.name) + "</div>";
+        }).join("");
+        btnCancel.classList.remove("hidden");
+        btnActive.classList.remove("hidden");
+        btnAll.classList.remove("hidden");
+        btnAll.textContent = "Queue All (" + selected.length + ")";
+        modal.classList.remove("hidden");
+
+        btnCancel.onclick = function () {
+          modal.classList.add("hidden");
+        };
+        btnActive.onclick = function () {
+          modal.classList.add("hidden");
+          dispatchStanserAEScript(relPath, aspectRatioLabel, "active", presetOverride);
+        };
+        btnAll.onclick = function () {
+          modal.classList.add("hidden");
+          dispatchStanserAEScript(relPath, aspectRatioLabel, "all", presetOverride);
+        };
+        return;
+      }
+
+      dispatchStanserAEScript(relPath, aspectRatioLabel, "active", presetOverride);
     });
   }
 
@@ -3699,9 +4328,9 @@
       var extEsc = extDir.replace(/'/g, "''");
       var cfgEsc = configDir.replace(/'/g, "''");
       var psLines = [
-        "$Host.UI.RawUI.WindowTitle = 'Uninstall Stanser Export Manager'",
+        "$Host.UI.RawUI.WindowTitle = 'Uninstall Stanser Panel'",
         "Write-Host '============================================' -ForegroundColor Cyan",
-        "Write-Host '  Uninstall Stanser Export Manager' -ForegroundColor Cyan",
+        "Write-Host '  Uninstall Stanser Panel' -ForegroundColor Cyan",
         "Write-Host '============================================' -ForegroundColor Cyan",
         "Write-Host ''",
         "Write-Host 'Menunggu Adobe Premiere Pro / After Effects ditutup...' -ForegroundColor Yellow",
@@ -3714,7 +4343,7 @@
         (removeData ? "if (Test-Path '" + cfgEsc + "') { Remove-Item -LiteralPath '" + cfgEsc + "' -Recurse -Force -ErrorAction SilentlyContinue }" : ""),
         "Write-Host ''",
         "if (!(Test-Path '" + extEsc + "')) {",
-        "  Write-Host '[SELESAI] Stanser Export Manager berhasil di-uninstall.' -ForegroundColor Green",
+        "  Write-Host '[SELESAI] Stanser Panel berhasil di-uninstall.' -ForegroundColor Green",
         "} else {",
         "  Write-Host '[PERINGATAN] Beberapa file masih terkunci. Coba hapus manual: " + extEsc + "' -ForegroundColor Red",
         "}",

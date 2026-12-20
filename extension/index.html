@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <title>Stanser Export Manager</title>
+  <title>Stanser Panel</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 
@@ -28,7 +28,7 @@
           <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
           <button class="dropdown-item" id="btnOpenSettings" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Settings...</button>
           <button class="dropdown-item" id="btnCheckUpdate">Check Update</button>
-          <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.87</div>
+          <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.88</div>
           <div id="licSlotsInfo"
             style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
           <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
@@ -143,19 +143,17 @@
             <option value=".tif">.tif</option>
           </select>
         </div>
-        <div style="flex:2">
+        <div style="flex:2; min-width:0;">
           <label>Format Nama Output</label>
-          <input type="text" id="presetTemplate" value="{seq}" placeholder="{seq}_{date}" />
+          <input type="hidden" id="presetTemplate" value="{seq}" />
+          <div class="mini-editor-wrap" id="presetTemplateEditorWrap">
+            <div class="mini-inline-editor" id="presetTemplateEditor" contenteditable="true" spellcheck="false" data-placeholder="Seret kartu atau ketik..."></div>
+            <button type="button" class="mini-clear-x-btn hidden" id="presetTemplateClearBtn" title="Hapus semua">×</button>
+          </div>
         </div>
       </div>
 
-      <div class="token-hint" style="display:flex; justify-content:flex-end; gap:4px; margin-bottom:8px;">
-        <span class="token-pill" data-target="presetTemplate" data-token="{seq}">{seq}</span>
-        <span class="token-pill" data-target="presetTemplate" data-token="{proj}">{proj}</span>
-        <span class="token-pill" data-target="presetTemplate" data-token="{preset}">{preset}</span>
-        <span class="token-pill" data-target="presetTemplate" data-token="{date}">{date}</span>
-        <span class="token-pill" data-target="presetTemplate" data-token="{time}">{time}</span>
-      </div>
+      <div class="mini-palette" id="presetTemplatePalette" style="margin-bottom:8px;"></div>
 
       <div id="aeOutputModuleGroup" class="hidden" style="margin-bottom:8px;">
         <label>Output Module Templates (After Effects)</label>
@@ -168,16 +166,14 @@
       <div style="margin-bottom:8px;">
         <label>Folder Output Per-Preset (Opsional, Relatif ke Project)</label>
         <div class="row">
-          <input type="text" id="presetRelPath"
-            placeholder="Kosongkan untuk ikut Global Setup (misal: ../04_PREVIEW)" />
+          <input type="hidden" id="presetRelPath" value="" />
+          <div class="mini-editor-wrap" id="presetRelPathEditorWrap">
+            <div class="mini-inline-editor" id="presetRelPathEditor" contenteditable="true" spellcheck="false" data-placeholder="Kosongkan untuk ikut Global Setup (misal: ../04_PREVIEW)"></div>
+            <button type="button" class="mini-clear-x-btn hidden" id="presetRelPathClearBtn" title="Hapus semua">×</button>
+          </div>
           <button id="btnBrowsePresetFolder" class="btn-small">Browse</button>
         </div>
-        <div class="token-hint" style="display:flex; justify-content:flex-end; gap:4px; margin-top:4px;">
-          <span class="token-pill" data-target="presetRelPath" data-token="{date}">{date}</span>
-          <span class="token-pill" data-target="presetRelPath" data-token="{time}">{time}</span>
-          <span class="token-pill" data-target="presetRelPath" data-token="{seq}">{seq}</span>
-          <span class="token-pill" data-target="presetRelPath" data-token="{proj}">{proj}</span>
-        </div>
+        <div class="mini-palette" id="presetRelPathPalette" style="margin-top:4px;"></div>
       </div>
 
       <div style="margin-bottom:8px;">
@@ -203,15 +199,14 @@
       <div style="margin-bottom:8px;">
         <label>Folder Output (Relatif terhadap File Project)</label>
         <div class="row">
-          <input type="text" id="globalRelPath" placeholder="Contoh: ../04_EXPORT atau EXPORT" />
+          <input type="hidden" id="globalRelPath" value="" />
+          <div class="mini-editor-wrap" id="globalRelPathEditorWrap">
+            <div class="mini-inline-editor" id="globalRelPathEditor" contenteditable="true" spellcheck="false" data-placeholder="Contoh: ../04_EXPORT atau EXPORT"></div>
+            <button type="button" class="mini-clear-x-btn hidden" id="globalRelPathClearBtn" title="Hapus semua">×</button>
+          </div>
           <button id="btnBrowseGlobalFolder" class="btn-small">Browse</button>
         </div>
-        <div class="token-hint" style="display:flex; justify-content:flex-end; gap:4px; margin-top:4px;">
-          <span class="token-pill" data-target="globalRelPath" data-token="{date}">{date}</span>
-          <span class="token-pill" data-target="globalRelPath" data-token="{time}">{time}</span>
-          <span class="token-pill" data-target="globalRelPath" data-token="{seq}">{seq}</span>
-          <span class="token-pill" data-target="globalRelPath" data-token="{proj}">{proj}</span>
-        </div>
+        <div class="mini-palette" id="globalRelPathPalette" style="margin-top:4px;"></div>
         <div id="hintGlobalRelPath" class="token-hint">Gunakan <b>..</b> untuk naik 1 folder dari lokasi file project. Kosongkan untuk folder yang sama dengan file project.</div>
       </div>
 
@@ -232,20 +227,22 @@
 
       <div style="margin-bottom:8px;">
         <label>Global Prefix (Tambahan di depan nama file)</label>
-        <input type="text" id="globalPrefix" placeholder="Contoh: {date}_ (opsional)" />
+        <input type="hidden" id="globalPrefix" value="" />
+        <div class="mini-editor-wrap" id="globalPrefixEditorWrap">
+          <div class="mini-inline-editor" id="globalPrefixEditor" contenteditable="true" spellcheck="false" data-placeholder="Seret kartu atau ketik prefix (opsional)..."></div>
+          <button type="button" class="mini-clear-x-btn hidden" id="globalPrefixClearBtn" title="Hapus semua">×</button>
+        </div>
+        <div class="mini-palette" id="globalPrefixPalette" style="margin-top:4px;"></div>
       </div>
 
-      <div style="margin-bottom:8px;">
+      <div style="margin-bottom:10px;">
         <label>Global Suffix (Tambahan di belakang nama file)</label>
-        <input type="text" id="globalSuffix" placeholder="Contoh: _FINAL (opsional)" />
-      </div>
-
-      <div class="token-hint" style="margin-bottom:10px;">
-        Token Global:
-        <span class="token-pill" data-target="globalSuffix" data-token="{date}">{date}</span>
-        <span class="token-pill" data-target="globalSuffix" data-token="{time}">{time}</span>
-        <span class="token-pill" data-target="globalSuffix" data-token="{seq}">{seq}</span>
-        <span class="token-pill" data-target="globalSuffix" data-token="{proj}">{proj}</span>
+        <input type="hidden" id="globalSuffix" value="" />
+        <div class="mini-editor-wrap" id="globalSuffixEditorWrap">
+          <div class="mini-inline-editor" id="globalSuffixEditor" contenteditable="true" spellcheck="false" data-placeholder="Seret kartu atau ketik suffix (opsional)..."></div>
+          <button type="button" class="mini-clear-x-btn hidden" id="globalSuffixClearBtn" title="Hapus semua">×</button>
+        </div>
+        <div class="mini-palette" id="globalSuffixPalette" style="margin-top:4px;"></div>
       </div>
 
       <div style="margin-bottom:8px;">
@@ -278,8 +275,8 @@
     <div class="ae-card">
       <div class="ae-card-title">Work in Progress</div>
       <div class="ae-grid-2">
-        <button class="ae-btn" data-ae-script="RenderPass/wip.jsx">WIP</button>
-        <button class="ae-btn" data-ae-script="RenderPass/wip_still.jsx">WIP STILL</button>
+        <button class="ae-btn" data-ae-script="RenderPass/_modular/renderpass_wip.jsx">WIP</button>
+        <button class="ae-btn" data-ae-script="RenderPass/_modular/renderpass_wip_still.jsx">WIP STILL</button>
       </div>
     </div>
 
@@ -613,7 +610,7 @@
 
   <div id="licenseModal" class="modal-backdrop hidden" style="background:rgba(15,15,15,0.96); z-index:300;">
     <div class="modal-box" style="max-width:290px;">
-      <div class="modal-header">Aktivasi Stanser Export Manager</div>
+      <div class="modal-header">Aktivasi Stanser Panel</div>
       <div class="modal-body">
         <label>Nama / Username</label>
         <input type="text" id="licUser" placeholder="Contoh: Budi" />
@@ -643,7 +640,7 @@
       <div class="modal-body">
         <div id="uninstallStep1">
           <div style="font-size:11px; color:#ccc; line-height:1.45; margin-bottom:8px;">
-            Tindakan ini akan menghapus panel <b>Stanser Export Manager</b> dari Adobe Premiere Pro &amp; After Effects.
+            Tindakan ini akan menghapus panel <b>Stanser Panel</b> dari Adobe Premiere Pro &amp; After Effects.
           </div>
           <label class="check-item">
             <input type="checkbox" id="uninstallRemoveData" />
@@ -652,7 +649,7 @@
         </div>
         <div id="uninstallStep2" class="hidden">
           <div style="font-size:11px; color:#ffb4b4; line-height:1.45; font-weight:600;">
-            Konfirmasi Akhir: Apakah Anda benar-benar yakin ingin menghapus Stanser Export Manager?
+            Konfirmasi Akhir: Apakah Anda benar-benar yakin ingin menghapus Stanser Panel?
           </div>
           <div id="uninstallDataNotice" style="font-size:10px; color:#999; margin-top:6px;"></div>
         </div>

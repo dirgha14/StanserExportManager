@@ -1,7 +1,7 @@
 @echo off
-title Uninstaller - Stanser Export Manager
+title Uninstaller - Stanser Panel
 echo ============================================
-echo   Uninstall Stanser Export Manager
+echo   Uninstall Stanser Panel
 echo ============================================
 echo.
 

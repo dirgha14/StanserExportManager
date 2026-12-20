@@ -1,11 +1,11 @@
-# Stanser Export Manager (Premiere Pro & After Effects CEP Extension)
+# Stanser Panel (Premiere Pro & After Effects CEP Extension)
 
 Panel export & antrean cepat untuk Adobe Premiere Pro dan Adobe After Effects dengan dukungan preset `.epr` (Premiere) & *Output Module Templates* (After Effects), penamaan otomatis, folder output relatif, dan backup/share antar PC.
 
 ## Cara Install (atau Update)
 1. Klik 2x **`install.bat`**.
 2. Restart Adobe Premiere Pro / After Effects.
-3. Buka menu: **Window → Extensions → Stanser Export Manager**.
+3. Buka menu: **Window → Extensions → Stanser Panel**.
 
 > **Catatan:** Data preset & Global Setup Anda tersimpan terpisah di `%APPDATA%\QuickExportManager\`, sehingga melakukan update lewat `install.bat` tidak akan menghapus preset yang sudah Anda simpan.
 

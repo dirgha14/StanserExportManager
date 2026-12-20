@@ -8,8 +8,35 @@
 </head>
 
 <body>
-  <div class="header" style="padding-bottom:0; margin-bottom:10px; align-items:flex-end; gap:8px;">
-    <div id="tabsScrollWrap" class="tabs-scroll-wrap">
+  <div class="header" style="flex-direction:column; align-items:stretch; padding-bottom:0; margin-bottom:10px; gap:6px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+      <div id="aeTopControls" class="ae-only hidden" style="display:flex; align-items:center; gap:6px; flex:1; min-width:0;">
+        <select id="aeWorkMode" style="flex:1; min-width:0;">
+          <option value="online_editor">Online Editor</option>
+          <option value="motion_graphics">Motion Graphics</option>
+        </select>
+      </div>
+      <div class="header-actions" style="display:flex; align-items:center; flex-shrink:0; margin-left:auto;">
+        <button id="btnAeBackup" class="btn-small" title="Backup Project Aktif" style="padding:5px 10px; font-weight:600; white-space:nowrap; margin-right:6px;">Backup</button>
+        <span id="hostBadge" title="Host Aktif" style="display:inline-flex; align-items:center; justify-content:center; height:20px; font-size:10px; font-weight:700; padding:0 6px; border-radius:4px; margin-right:2px; background:rgba(153,153,255,0.18); color:#b3b3ff; letter-spacing:0.5px;"></span>
+        <button id="btnOpenLastFolder" class="btn-icon" title="Buka Folder Output Terakhir" style="display:inline-flex; align-items:center; justify-content:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg></button>
+        <button id="btnRefresh" class="btn-icon" title="Refresh">↻</button>
+        <button id="btnMenu" class="btn-icon" title="Menu" style="font-size:16px; font-weight:bold; padding:2px 8px;">⋮</button>
+        <div id="headerDropdown" class="dropdown-menu hidden">
+          <button class="dropdown-item" id="btnBackupProjectMenu">Backup Project</button>
+          <button class="dropdown-item" id="btnExportPkg" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Export Package (.zip)...</button>
+          <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
+          <button class="dropdown-item" id="btnOpenSettings" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Settings...</button>
+          <button class="dropdown-item" id="btnCheckUpdate">Check Update</button>
+          <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.84</div>
+          <div id="licSlotsInfo"
+            style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
+          <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
+          <button class="dropdown-item" id="btnUninstallExt" style="color:#ff8a8a; border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Uninstall Extension...</button>
+        </div>
+      </div>
+    </div>
+    <div id="tabsScrollWrap" class="tabs-scroll-wrap" style="width:100%;">
       <div class="tabs-fade-left" id="tabsFadeLeft"></div>
       <div class="tabs" id="mainTabsBar" style="border-bottom:none; margin-bottom:0; width:100%; overflow-x:auto; flex-wrap:nowrap; gap:10px;">
         <button class="tab-btn active" data-tab="export">Export</button>
@@ -20,23 +47,6 @@
       </div>
       <div class="tabs-fade-right" id="tabsFadeRight"></div>
     </div>
-    <div class="header-actions" style="padding-bottom:6px; display:flex; align-items:center; flex-shrink:0;">
-      <span id="hostBadge" title="Host Aktif" style="display:inline-flex; align-items:center; justify-content:center; height:20px; font-size:10px; font-weight:700; padding:0 6px; border-radius:4px; margin-right:2px; background:rgba(153,153,255,0.18); color:#b3b3ff; letter-spacing:0.5px;"></span>
-      <button id="btnOpenLastFolder" class="btn-icon" title="Buka Folder Output Terakhir" style="display:inline-flex; align-items:center; justify-content:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg></button>
-      <button id="btnRefresh" class="btn-icon" title="Refresh">↻</button>
-      <button id="btnMenu" class="btn-icon" title="Menu" style="font-size:16px; font-weight:bold; padding:2px 8px;">⋮</button>
-      <div id="headerDropdown" class="dropdown-menu hidden">
-        <button class="dropdown-item" id="btnExportPkg">Export Package (.zip)...</button>
-        <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
-        <button class="dropdown-item" id="btnOpenSettings" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Settings...</button>
-        <button class="dropdown-item" id="btnCheckUpdate">Check Update</button>
-        <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.83</div>
-        <div id="licSlotsInfo"
-          style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
-        <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
-        <button class="dropdown-item" id="btnUninstallExt" style="color:#ff8a8a; border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Uninstall Extension...</button>
-      </div>
-    </div>
   </div>
 
   <div id="updateBanner" class="card hidden"
@@ -46,22 +56,6 @@
       style="background:#1473e6; color:#fff; border-color:#1473e6;">Update</button>
   </div>
   <div id="statusBar" class="status-bar" style="margin-bottom:8px;"></div>
-
-  <!-- AE GLOBAL CONTROLS (Khusus AEFT, tampil di tab Render Pass & AE Tools) -->
-  <div id="aeGlobalBar" class="ae-global-bar hidden">
-    <div class="row" style="margin-bottom:6px; gap:6px;">
-      <select id="aeWorkMode" style="flex:1;">
-        <option value="online_editor">Online Editor</option>
-        <option value="motion_graphics">Motion Graphics</option>
-      </select>
-      <button id="btnAeBackup" class="btn-small" data-ae-script="Button/Backup_Project.jsx" style="padding:6px 12px; font-weight:600;">Backup</button>
-    </div>
-    <div class="row" style="margin-bottom:0; gap:6px; align-items:center;">
-      <label for="aeUserName" style="margin:0; white-space:nowrap;">Nama:</label>
-      <input type="text" id="aeUserName" placeholder="Nama editor..." style="flex:1;" />
-      <span id="aeNameSavedBadge" class="ae-saved-badge hidden">Tersimpan ✓</span>
-    </div>
-  </div>
 
   <!-- TAB 1: EXPORT -->
   <div id="tab-export">
@@ -144,6 +138,8 @@
             <option value=".wav">.wav</option>
             <option value=".mp3">.mp3</option>
             <option value=".png">.png</option>
+            <option value=".jpg">.jpg</option>
+            <option value=".psd">.psd</option>
             <option value=".tif">.tif</option>
           </select>
         </div>
@@ -670,6 +666,7 @@
   </div>
 
   <script src="js/CSInterface.js"></script>
+  <script src="js/backup_engine.js"></script>
   <script src="js/app.js"></script>
 </body>
 

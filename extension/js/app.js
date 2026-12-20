@@ -60,81 +60,193 @@
   }
   applyHostUI();
 
-  function ensureDefaultAEPresets(outputModules) {
-    if (!isAE || !Array.isArray(outputModules) || !outputModules.length) return;
+  var BUILTIN_AE_PRESETS = [
+    {
+      id: "def_ae_h_264_match_render_settings_5_mbps",
+      name: "H.264 - Match Render Settings - 5 Mbps",
+      category: "Default",
+      ext: ".mp4",
+      template: "{seq}",
+      relPath: "",
+      pinned: false,
+      isBuiltIn: true,
+      aeOutputModule: "H.264 - Match Render Settings - 5 Mbps"
+    },
+    {
+      id: "def_ae_h_264_match_render_settings_15_mbps",
+      name: "H.264 - Match Render Settings - 15 Mbps",
+      category: "Default",
+      ext: ".mp4",
+      template: "{seq}",
+      relPath: "",
+      pinned: false,
+      isBuiltIn: true,
+      aeOutputModule: "H.264 - Match Render Settings - 15 Mbps"
+    },
+    {
+      id: "def_ae_high_quality",
+      name: "High Quality",
+      category: "Default",
+      ext: ".mov",
+      template: "{seq}",
+      relPath: "",
+      pinned: false,
+      isBuiltIn: true,
+      aeOutputModule: "High Quality"
+    },
+    {
+      id: "def_ae_high_quality_with_alpha",
+      name: "High Quality with Alpha",
+      category: "Default",
+      ext: ".mov",
+      template: "{seq}",
+      relPath: "",
+      pinned: false,
+      isBuiltIn: true,
+      aeOutputModule: "High Quality with Alpha"
+    }
+  ];
+
+  var BUILTIN_AE_RENDERPASS_PRESETS = [
+    { id: "def_ae_rp_output", name: "OUTPUT", category: "Output", ext: ".mov", aeOutputModule: "MOV 4444", script: "RenderPass/_modular/renderpass_output.jsx" },
+    { id: "def_ae_rp_pisahan", name: "PISAHAN", category: "Output", ext: ".mov", aeOutputModule: "MOV RGBA", script: "RenderPass/_modular/renderpass_pisahan.jsx" },
+    { id: "def_ae_rp_wip", name: "WIP", category: "Work in Progress", ext: ".mp4", aeOutputModule: "H.264 - Match Render Settings - 40 Mbps", script: "RenderPass/wip.jsx" },
+    { id: "def_ae_rp_wip_still", name: "WIP STILL", category: "Work in Progress", ext: ".png", aeOutputModule: "Still PNG", script: "RenderPass/wip_still.jsx" },
+    { id: "def_ae_rp_prerender_nama", name: "Prerender (Nama)", category: "Render ke Folder Nama", ext: ".mov", aeOutputModule: "MOV 4444", script: "RenderPass/prerender_nama.jsx" },
+    { id: "def_ae_rp_video", name: "VIDEO", category: "Pre-render", ext: ".mov", aeOutputModule: "MOV 4444", script: "RenderPass/_modular/renderpass_prerender_video.jsx" },
+    { id: "def_ae_rp_rgba", name: "RGBA", category: "Pre-render", ext: ".mov", aeOutputModule: "MOV RGBA", script: "RenderPass/_modular/renderpass_prerender_rgba.jsx" },
+    { id: "def_ae_rp_still", name: "STILL", category: "Pre-render", ext: ".png", aeOutputModule: "Still PNG", script: "RenderPass/prerender_still.jsx" },
+    { id: "def_ae_rp_matte", name: "MATTE", category: "Pre-render", ext: ".mp4", aeOutputModule: "H.264 - Match Render Settings - 40 Mbps", script: "RenderPass/_modular/renderpass_prerender_matte.jsx" },
+    { id: "def_ae_rp_psd", name: "PSD", category: "Photoshop", ext: ".psd", aeOutputModule: "Still PSD", script: "RenderPass/PSD.jsx" },
+    { id: "def_ae_rp_png", name: "PNG", category: "Photoshop", ext: ".png", aeOutputModule: "Still PNG", script: "RenderPass/PNG STILL.jsx" },
+    { id: "def_ae_rp_grad_comp", name: "GRAD COMP", category: "Grading Compose", ext: ".mov", aeOutputModule: "MOV 4444", script: "RenderPass/_modular/renderpass_to_gradcomp.jsx" },
+    { id: "def_ae_rp_bkd", name: "BKD", category: "Baked Online", ext: ".mov", aeOutputModule: "MOV 4444", script: "RenderPass/_modular/renderpass_bkd.jsx" },
+    { id: "def_ae_rp_video_to_ai", name: "VIDEO TO AI", category: "Render AI", ext: ".mp4", aeOutputModule: "H.264 - Match Render Settings - 40 Mbps", script: "RenderPass/VIDEO_TO_AI.jsx" },
+    { id: "def_ae_rp_image_to_ai", name: "IMAGE TO AI", category: "Render AI", ext: ".png", aeOutputModule: "Still PNG", script: "RenderPass/IMAGE_TO_AI.jsx" }
+  ];
+
+  function _normAeTemplateName(s) {
+    return String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+
+  function _resolveAeTemplateFromList(targetName, outputModules) {
+    if (!Array.isArray(outputModules) || !outputModules.length) return targetName;
+    if (outputModules.indexOf(targetName) !== -1) return targetName;
+    var normTarget = _normAeTemplateName(targetName);
+    for (var i = 0; i < outputModules.length; i++) {
+      if (_normAeTemplateName(outputModules[i]) === normTarget) {
+        return outputModules[i];
+      }
+    }
+    return targetName;
+  }
+
+  function syncBuiltInAEPresets(outputModules, shouldRender) {
+    if (!isAE || typeof config === "undefined" || !config) return;
+    if (!Array.isArray(config.presets)) config.presets = [];
     var changed = false;
-    var beforeLen = (config.presets || []).length;
-    config.presets = (config.presets || []).filter(function (p) {
-      return p.id !== "def_ae_lossless" && p.id !== "def_ae_lossless_with_alpha";
+
+    var canonicalDefIds = {};
+    BUILTIN_AE_PRESETS.forEach(function (bp) { canonicalDefIds[bp.id] = true; });
+    BUILTIN_AE_RENDERPASS_PRESETS.forEach(function (rp) { canonicalDefIds[rp.id] = true; });
+
+    var beforeLen = config.presets.length;
+    config.presets = config.presets.filter(function (p) {
+      var pid = String(p.id || "");
+      if (pid === "def_ae_lossless" || pid === "def_ae_lossless_with_alpha" || pid.indexOf("def_ae_adv_") === 0) {
+        return false;
+      }
+      if (pid.indexOf("def_ae_") === 0 && !canonicalDefIds[pid]) {
+        return false;
+      }
+      return true;
     });
     if (config.presets.length !== beforeLen) changed = true;
 
-    var preferred = ["High Quality", "High Quality with Alpha"];
-    var h264Matches = outputModules.filter(function (n) { return /h\.?264/i.test(n); });
-    var chosen = preferred.filter(function (n) { return outputModules.indexOf(n) !== -1; }).concat(h264Matches.slice(0, 2));
-    if (!chosen.length) chosen = outputModules.filter(function (n) { return !/lossless/i.test(n); }).slice(0, 2);
-
-    chosen.forEach(function (tmplName) {
-      var defId = "def_ae_" + tmplName.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-      var existing = (config.presets || []).find(function (p) { return p.id === defId; });
+    BUILTIN_AE_PRESETS.forEach(function (bp) {
+      var resolvedOm = _resolveAeTemplateFromList(bp.aeOutputModule, outputModules);
+      var existing = config.presets.find(function (p) { return p.id === bp.id; });
       if (!existing) {
         config.presets.push({
-          id: defId,
-          name: tmplName,
-          category: "Default",
+          id: bp.id,
+          name: bp.name,
+          category: bp.category,
           color: "",
           pinned: false,
           isBuiltIn: true,
           eprPath: "",
-          aeOutputModule: tmplName,
-          ext: /h\.?264/i.test(tmplName) ? ".mp4" : ".mov",
+          aeOutputModule: resolvedOm,
+          ext: bp.ext,
+          template: bp.template,
+          relPath: bp.relPath
+        });
+        changed = true;
+      } else {
+        if (
+          !existing.isBuiltIn ||
+          existing.isDefault ||
+          existing.name !== bp.name ||
+          existing.category !== bp.category ||
+          existing.ext !== bp.ext ||
+          existing.aeOutputModule !== resolvedOm
+        ) {
+          existing.isBuiltIn = true;
+          delete existing.isDefault;
+          existing.name = bp.name;
+          existing.category = bp.category;
+          existing.ext = bp.ext;
+          existing.aeOutputModule = resolvedOm;
+          changed = true;
+        }
+      }
+    });
+
+    BUILTIN_AE_RENDERPASS_PRESETS.forEach(function (rp) {
+      var existingRp = config.presets.find(function (p) { return p.id === rp.id; });
+      if (!existingRp) {
+        config.presets.push({
+          id: rp.id,
+          name: rp.name,
+          category: rp.category,
+          color: "",
+          pinned: false,
+          isBuiltIn: true,
+          eprPath: "",
+          aeOutputModule: rp.aeOutputModule,
+          stanserScript: rp.script,
+          ext: rp.ext,
           template: "{seq}",
           relPath: ""
         });
         changed = true;
-      } else if (!existing.isBuiltIn || existing.isDefault) {
-        existing.isBuiltIn = true;
-        delete existing.isDefault;
+      } else if (
+        existingRp.name !== rp.name ||
+        existingRp.stanserScript !== rp.script ||
+        existingRp.category !== rp.category ||
+        existingRp.ext !== rp.ext ||
+        existingRp.aeOutputModule !== rp.aeOutputModule ||
+        !existingRp.isBuiltIn
+      ) {
+        existingRp.name = rp.name;
+        existingRp.stanserScript = rp.script;
+        existingRp.category = rp.category;
+        existingRp.ext = rp.ext;
+        existingRp.aeOutputModule = rp.aeOutputModule;
+        existingRp.isBuiltIn = true;
         changed = true;
       }
     });
 
-    var advancedTargets = [
-      { name: "MOV RGBA", ext: ".mov" },
-      { name: "MOV 4444", ext: ".mov" },
-      { name: "H.264 - Match Render Settings - 40 Mbps", ext: ".mp4" },
-      { name: "Still PNG", ext: ".png" },
-      { name: "Still PSD", ext: ".psd" }
-    ];
-    advancedTargets.forEach(function (item) {
-      var normTarget = item.name.replace(/\s+/g, " ").trim().toLowerCase();
-      var matched = outputModules.find(function (n) {
-        return String(n).replace(/\s+/g, " ").trim().toLowerCase() === normTarget;
-      });
-      if (!matched) return;
-      var advId = "def_ae_adv_" + item.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-      var existingAdv = (config.presets || []).find(function (p) { return p.id === advId; });
-      if (!existingAdv) {
-        config.presets.push({
-          id: advId,
-          name: item.name,
-          category: "Advanced",
-          color: "",
-          pinned: false,
-          isBuiltIn: true,
-          eprPath: "",
-          aeOutputModule: matched,
-          ext: item.ext,
-          template: "{seq}",
-          relPath: ""
-        });
-        changed = true;
-      }
-    });
     if (changed) {
       saveConfig(true);
-      renderPresetList();
+      if (shouldRender && typeof renderPresetList === "function") {
+        renderPresetList();
+      }
     }
+  }
+
+  function ensureDefaultAEPresets(outputModules) {
+    syncBuiltInAEPresets(outputModules, true);
   }
 
   var _aeOutputModules = [];
@@ -147,6 +259,8 @@
         if (Array.isArray(tmpls.outputModules) && tmpls.outputModules.length > 0) {
           _aeOutputModules = tmpls.outputModules.slice();
           ensureDefaultAEPresets(tmpls.outputModules);
+        } else {
+          ensureDefaultAEPresets([]);
         }
       } catch (e) { }
     });
@@ -159,6 +273,9 @@
       termSeqLower = "composition";
       termProjExt = ".aep";
       applyHostUI();
+      if (typeof config !== "undefined" && config) {
+        syncBuiltInAEPresets(_aeOutputModules, true);
+      }
       var extRoot = decodeURIComponent(window.location.pathname).replace(/^\/([A-Za-z]:)/, "$1");
       var aeHostPath = path.join(path.dirname(extRoot), "jsx", "host_ae.jsx").replace(/\\/g, "/");
       var stanserBridgePath = path.join(path.dirname(extRoot), "jsx", "stanser_ae", "stanser_bridge.jsx").replace(/\\/g, "/");
@@ -277,92 +394,11 @@
     }
   ];
 
-  var BUILTIN_AE_PRESETS = [
-    {
-      id: "def_ae_h_264_match_render_settings_5_mbps",
-      name: "H.264 - Match Render Settings - 5 Mbps",
-      category: "Default",
-      ext: ".mp4",
-      template: "{seq}",
-      relPath: "",
-      pinned: false,
-      isBuiltIn: true,
-      aeOutputModule: "H.264 - Match Render Settings - 5 Mbps"
-    },
-    {
-      id: "def_ae_h_264_match_render_settings_15_mbps",
-      name: "H.264 - Match Render Settings - 15 Mbps",
-      category: "Default",
-      ext: ".mp4",
-      template: "{seq}",
-      relPath: "",
-      pinned: false,
-      isBuiltIn: true,
-      aeOutputModule: "H.264 - Match Render Settings - 15 Mbps"
-    },
-    {
-      id: "def_ae_high_quality",
-      name: "High Quality",
-      category: "Default",
-      ext: ".mov",
-      template: "{seq}",
-      relPath: "",
-      pinned: false,
-      isBuiltIn: true,
-      aeOutputModule: "High Quality"
-    },
-    {
-      id: "def_ae_high_quality_with_alpha",
-      name: "High Quality with Alpha",
-      category: "Default",
-      ext: ".mov",
-      template: "{seq}",
-      relPath: "",
-      pinned: false,
-      isBuiltIn: true,
-      aeOutputModule: "High Quality with Alpha"
-    }
-  ];
-
   function ensureDefaultPresets() {
     if (!config.presets) config.presets = [];
-    var changed = false;
 
     if (isAE) {
-      var beforeLen = config.presets.length;
-      config.presets = config.presets.filter(function (p) {
-        return p.id !== "def_ae_lossless" && p.id !== "def_ae_lossless_with_alpha";
-      });
-      if (config.presets.length !== beforeLen) changed = true;
-
-      BUILTIN_AE_PRESETS.forEach(function (bp) {
-        var existing = config.presets.find(function (p) { return p.id === bp.id; });
-        if (!existing) {
-          config.presets.push({
-            id: bp.id,
-            name: bp.name,
-            category: bp.category,
-            color: "",
-            pinned: false,
-            isBuiltIn: true,
-            eprPath: "",
-            aeOutputModule: bp.aeOutputModule,
-            ext: bp.ext,
-            template: bp.template,
-            relPath: bp.relPath
-          });
-          changed = true;
-        } else {
-          if (!existing.isBuiltIn || existing.category !== bp.category || !existing.aeOutputModule) {
-            existing.isBuiltIn = true;
-            existing.category = bp.category;
-            existing.aeOutputModule = existing.aeOutputModule || bp.aeOutputModule;
-            delete existing.isDefault;
-            changed = true;
-          }
-        }
-      });
-      if (changed) saveConfig(true);
+      syncBuiltInAEPresets(_aeOutputModules, false);
       return;
     }
 
@@ -790,17 +826,6 @@
           renderPresetList("export");
         });
 
-        var pinBtn = document.createElement("button");
-        pinBtn.className = "pin-btn" + (p.pinned ? " pinned" : "");
-        pinBtn.title = p.pinned ? "Lepas Pin" : "Pin ke Favorit";
-        pinBtn.textContent = "★";
-        pinBtn.addEventListener("click", function (e) {
-          e.stopPropagation();
-          p.pinned = !p.pinned;
-          saveConfig();
-          renderPresetList("export");
-        });
-
         var btn = document.createElement("button");
         btn.className = "preset-btn" + (exists ? "" : " missing");
         applyPresetColor(btn, p);
@@ -817,10 +842,34 @@
             clearTimeout(window._previewHideTimer);
             window._previewHideTimer = null;
           }
-          var fullOut = buildOutputPath(p);
-          var rawRel = ((p.relPath || "").trim() || (config.globalRelPath || "").trim());
-          var fileOnly = path.basename(fullOut);
-          previewEl.textContent = rawRel ? (rawRel.replace(/[\\/]+$/, "") + "\\" + fileOnly) : fileOnly;
+          if (p.stanserScript) {
+            var modeEl = document.getElementById("aeWorkMode");
+            var roleSub = (modeEl && modeEl.value === "motion_graphics") ? "MOTION GRAPHICS" : "COMPOSITION";
+            var compName = (typeof ctx !== "undefined" && ctx && ctx.sequenceName) ? ctx.sequenceName : "Comp";
+            var rpMap = {
+              "def_ae_rp_output": "..\\..\\06. COMPOSITE FOOTAGE\\" + roleSub + "\\_OUTPUT\\" + compName + ".mov",
+              "def_ae_rp_pisahan": "..\\..\\06. COMPOSITE FOOTAGE\\" + roleSub + "\\_OUTPUT\\" + compName + "_PISAHAN.mov",
+              "def_ae_rp_wip": "..\\..\\00. OUTPUTS\\3. ONLINE\\PREVIEW WIP\\" + compName + "_WIP.mp4",
+              "def_ae_rp_wip_still": "..\\..\\00. OUTPUTS\\3. ONLINE\\PREVIEW WIP\\" + compName + ".png",
+              "def_ae_rp_prerender_nama": "..\\..\\06. COMPOSITE FOOTAGE\\" + roleSub + "\\PRERENDER\\VIDEO\\(Nama)\\" + compName + ".mov",
+              "def_ae_rp_video": "..\\..\\06. COMPOSITE FOOTAGE\\" + roleSub + "\\PRERENDER\\VIDEO\\" + compName + "_prerender.mov",
+              "def_ae_rp_rgba": "..\\..\\06. COMPOSITE FOOTAGE\\" + roleSub + "\\PRERENDER\\RGB ALPHA\\" + compName + ".mov",
+              "def_ae_rp_still": "..\\..\\06. COMPOSITE FOOTAGE\\" + roleSub + "\\PRERENDER\\STILL IMAGE\\" + compName + "_Frame.png",
+              "def_ae_rp_matte": "..\\..\\06. COMPOSITE FOOTAGE\\" + roleSub + "\\PRERENDER\\MATTE\\" + compName + "_matte.mp4",
+              "def_ae_rp_psd": "..\\03. PHOTOSHOP\\" + compName + "_Frame.psd",
+              "def_ae_rp_png": "..\\03. PHOTOSHOP\\" + compName + "_Frame.png",
+              "def_ae_rp_grad_comp": "..\\..\\06. COMPOSITE FOOTAGE\\COMPOSITION\\TO_GRAD_COMP\\" + compName + "_tgc.mov",
+              "def_ae_rp_bkd": "..\\..\\13. BAKED ONLINE\\" + compName + ".mov",
+              "def_ae_rp_video_to_ai": "..\\..\\06. COMPOSITE FOOTAGE\\" + roleSub + "\\PRERENDER\\TO_AI\\" + compName + "_VIDEO GUIDE.mp4",
+              "def_ae_rp_image_to_ai": "..\\..\\06. COMPOSITE FOOTAGE\\" + roleSub + "\\PRERENDER\\TO_AI\\" + compName + "_GUIDE IMAGE.png"
+            };
+            previewEl.textContent = rpMap[p.id] || ("RenderPass: " + p.name);
+          } else {
+            var fullOut = buildOutputPath(p);
+            var rawRel = ((p.relPath || "").trim() || (config.globalRelPath || "").trim());
+            var fileOnly = path.basename(fullOut);
+            previewEl.textContent = rawRel ? (rawRel.replace(/[\\/]+$/, "") + "\\" + fileOnly) : fileOnly;
+          }
           if (previewBar) previewBar.classList.add("visible");
         });
         btn.addEventListener("mouseleave", function () {
@@ -1066,69 +1115,435 @@
     document.getElementById("btnCancelEdit").classList.add("hidden");
   }
 
-  function backupExistingFile(filePath) {
-    var dir = path.dirname(filePath);
-    var ext = path.extname(filePath);
-    var base = path.basename(filePath, ext);
-    var now = new Date();
-    var days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-    var dayName = days[now.getDay()];
-    var yy = String(now.getFullYear()).slice(-2);
-    var mm = pad2(now.getMonth() + 1);
-    var dd = pad2(now.getDate());
-    var hh = pad2(now.getHours());
-    var min = pad2(now.getMinutes());
-    var ss = pad2(now.getSeconds());
-
-    var yymmdd = yy + mm + dd;
-    var dateFolder = yymmdd + " (" + dayName + ")";
-    var timeFolder = hh + "_" + min;
-    var suffix = "__BACKUP - " + yymmdd + " (" + hh + "." + min + "." + ss + ")";
-
-    var backupRoot = path.join(dir, "_backup");
-    var destDir = path.join(backupRoot, dateFolder, timeFolder);
-    if (!fs.existsSync(destDir)) {
-      fs.mkdirSync(destDir, { recursive: true });
-    }
-
-    var destPath = path.join(destDir, base + suffix + ext);
-    var stat = fs.statSync(filePath);
+  function dispatchBackupStateEvent(state) {
     try {
-      fs.renameSync(filePath, destPath);
-    } catch (e) {
-      fs.copyFileSync(filePath, destPath);
-      fs.unlinkSync(filePath);
+      if (typeof CSEvent === "function" && window.StanserBackupEngine) {
+        var ev = new CSEvent(window.StanserBackupEngine.EVENT_STATE_CHANGED, "APPLICATION");
+        ev.data = state;
+        cs.dispatchEvent(ev);
+      }
+    } catch (e) { }
+  }
+
+  var cpWinHelper = null;
+  try { cpWinHelper = require("child_process"); } catch (eCpWh) { }
+  var winHelperCompileInFlight = false;
+
+  function getWinHelperPaths() {
+    var appData = (typeof process !== "undefined" && process.env && process.env.APPDATA)
+      ? process.env.APPDATA
+      : path.join(os.homedir(), "AppData", "Roaming");
+    var dataDir = path.join(appData, "QuickExportManager");
+    var exePath = path.join(dataDir, "qem_win_helper_v4.exe");
+    var extRoot = "";
+    try {
+      if (cs && typeof cs.getSystemPath === "function" && typeof SystemPath !== "undefined") {
+        extRoot = String(cs.getSystemPath(SystemPath.EXTENSION) || "");
+      }
+    } catch (eExt) { }
+    extRoot = extRoot.replace(/^file:\/\//i, "").replace(/^\/([A-Za-z]:)/, "$1");
+    var csPath = extRoot ? path.join(extRoot, "native", "qem_win_helper.cs") : "";
+    return { dataDir: dataDir, exePath: exePath, csPath: csPath };
+  }
+
+  function findCscExe() {
+    var winDir = (typeof process !== "undefined" && process.env && (process.env.SystemRoot || process.env.WINDIR)) || "C:\\Windows";
+    var cands = [
+      path.join(winDir, "Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe"),
+      path.join(winDir, "Microsoft.NET", "Framework", "v4.0.30319", "csc.exe")
+    ];
+    for (var i = 0; i < cands.length; i++) {
+      try { if (fs.existsSync(cands[i])) return cands[i]; } catch (e) { }
+    }
+    return "";
+  }
+
+  function ensureWinHelperCompiled(onDone) {
+    if (!cpWinHelper || typeof process === "undefined" || process.platform !== "win32") {
+      if (typeof onDone === "function") onDone("");
+      return;
+    }
+    var p = getWinHelperPaths();
+    var needsBuild = false;
+    try {
+      if (!fs.existsSync(p.exePath)) {
+        needsBuild = true;
+      } else if (p.csPath && fs.existsSync(p.csPath)) {
+        if (fs.statSync(p.csPath).mtimeMs > fs.statSync(p.exePath).mtimeMs + 1000) {
+          needsBuild = true;
+        }
+      }
+    } catch (eStat) { needsBuild = true; }
+
+    if (!needsBuild) {
+      if (typeof onDone === "function") onDone(p.exePath);
+      return;
+    }
+    if (winHelperCompileInFlight || !p.csPath || !fs.existsSync(p.csPath)) {
+      if (typeof onDone === "function") onDone(fs.existsSync(p.exePath) ? p.exePath : "");
+      return;
+    }
+    var csc = findCscExe();
+    if (!csc) {
+      if (typeof onDone === "function") onDone("");
+      return;
+    }
+    try { if (!fs.existsSync(p.dataDir)) fs.mkdirSync(p.dataDir, { recursive: true }); } catch (eMk) { }
+    winHelperCompileInFlight = true;
+    cpWinHelper.execFile(
+      csc,
+      ["/nologo", "/optimize", "/target:exe", "/out:" + p.exePath, p.csPath],
+      { windowsHide: true, timeout: 6000 },
+      function (err, stdout, stderr) {
+        winHelperCompileInFlight = false;
+        var ok = false;
+        try { ok = fs.existsSync(p.exePath); } catch (eEx) { }
+        if (!ok && window.StanserBackupEngine) {
+          window.StanserBackupEngine.appendDebugLog(
+            "PANEL",
+            "CSC_COMPILE_FAILED err=" + (err ? err.message : "") + " out=" + String(stdout || "").trim() + " stderr=" + String(stderr || "").trim()
+          );
+        }
+        if (typeof onDone === "function") onDone(ok ? p.exePath : "");
+      }
+    );
+  }
+
+  // Pre-warm native Win32 helper binary on panel load so first Backup click is instant
+  setTimeout(function () { ensureWinHelperCompiled(); }, 300);
+
+  function armPreOpenCenterWatcher(engine, onReady) {
+    var dispatched = false;
+    function fireReady() {
+      if (dispatched) return;
+      dispatched = true;
+      onReady();
     }
 
-    var realTimeStr = now.getFullYear() + "-" + mm + "-" + dd + " " + hh + ":" + min + ":" + ss;
-    var batchId = "stanser-" + now.getTime();
-    var sep = new Array(81).join("=");
-    var logText =
-      "\n" + sep + "\n" +
-      "[BATCH_START]\n" +
-      "id=" + batchId + "\n" +
-      "timestamp=" + dateFolder + "/" + timeFolder + "\n" +
-      "real_time=" + realTimeStr + "\n" +
-      "day=" + dayName + "\n" +
-      "mode=MOVE\n" +
-      sep + "\n\n" +
-      "[ITEM]\n" +
-      "status=SUCCESS\n" +
-      "original_path=" + filePath + "\n" +
-      "original_name=" + path.basename(filePath) + "\n" +
-      "backup_full_path=" + destPath + "\n" +
-      "ref_backup_path=\n" +
-      "file_size=" + stat.size + "\n" +
-      "mtime=" + Math.floor(stat.mtimeMs / 1000) + "\n\n" +
-      "[BATCH_END]\n" +
-      "total_items=1\n" +
-      "new_count=1\n" +
-      "identical_count=0\n" +
-      sep + "\n\n";
+    if (!cpWinHelper || typeof process === "undefined" || process.platform !== "win32") {
+      fireReady();
+      return;
+    }
 
-    fs.appendFileSync(path.join(backupRoot, "history.txt"), logText, "utf8");
-    return destPath;
+    ensureWinHelperCompiled(function (exePath) {
+      if (!exePath) {
+        fireReady();
+        return;
+      }
+      var hostHint = isAE ? "AEFT" : "PPRO";
+      var failSafe = setTimeout(fireReady, 260);
+      try {
+        var child = cpWinHelper.spawn(exePath, ["watch-center", hostHint, "1800"], {
+          windowsHide: true,
+          stdio: ["ignore", "pipe", "pipe"]
+        });
+        var stdoutBuf = "";
+        child.stdout.on("data", function (chunk) {
+          stdoutBuf += String(chunk || "");
+          if (!dispatched && stdoutBuf.indexOf("READY") >= 0) {
+            clearTimeout(failSafe);
+            fireReady();
+          }
+        });
+        child.on("close", function () {
+          clearTimeout(failSafe);
+          fireReady();
+          var cleaned = stdoutBuf.replace(/\r?\n/g, " ").trim();
+          if (engine && cleaned) {
+            engine.appendDebugLog("PANEL", "PRE_OPEN_WATCHER: " + cleaned);
+          }
+        });
+        child.on("error", function () {
+          clearTimeout(failSafe);
+          fireReady();
+        });
+      } catch (eSpawn) {
+        clearTimeout(failSafe);
+        fireReady();
+      }
+    });
   }
+
+  function openBackupProgressWindow(files, mode, options) {
+    var opts = options || {};
+    var fileList = Array.isArray(files) ? files : (files ? [files] : []);
+    var rawMode = String(mode || "move").toLowerCase();
+    var backupMode = rawMode === "copy" ? "copy" : (rawMode === "movetorecyclebin" ? "movetorecyclebin" : "move");
+    var engine = window.StanserBackupEngine;
+
+    if (!engine) {
+      var missingErr = new Error("Backup engine tidak termuat (backup_engine.js).");
+      showStatus(missingErr.message, "error");
+      if (typeof opts.onComplete === "function") opts.onComplete(missingErr, null);
+      return;
+    }
+
+    var hostLabel = isAE ? "After Effects" : "Premiere Pro";
+    engine.appendDebugLog("PANEL", "openBackupProgressWindow called | host=" + hostLabel + " | mode=" + backupMode + " | files=" + fileList.length);
+
+    // Start resilient Node.js backup job in main panel first so state file is ready immediately
+    // and closing the separate progress window can never interrupt or corrupt the backup.
+    engine.startJob({
+      files: fileList,
+      mode: backupMode,
+      hostLabel: hostLabel,
+      onUpdate: function (state) {
+        dispatchBackupStateEvent(state);
+      },
+      onComplete: function (summary) {
+        dispatchBackupStateEvent(summary);
+        if (typeof opts.onComplete === "function") {
+          opts.onComplete(null, summary);
+        }
+      }
+    });
+
+    // Arm Win32 pre-creation cloak & dead-center watcher BEFORE opening the CEP panel
+    // so the panel NEVER flashes at top-left or its previous dragged position.
+    armPreOpenCenterWatcher(engine, function () {
+      try {
+        cs.requestOpenExtension("com.anmax.quickexportmanager.backup", "");
+        engine.appendDebugLog("PANEL", "requestOpenExtension dispatched for com.anmax.quickexportmanager.backup");
+      } catch (openErr) {
+        var errText = openErr && openErr.message ? openErr.message : String(openErr);
+        engine.appendDebugLog("PANEL", "requestOpenExtension FAILED: " + errText);
+        showStatus("Jendela Backup gagal dibuka (" + errText + "). Backup tetap dijalankan di latar belakang.", "error");
+      }
+    });
+  }
+
+  function backupExistingFile(filePath, onComplete) {
+    openBackupProgressWindow([filePath], "move", {
+      onComplete: function (err, summary) {
+        if (typeof onComplete === "function") {
+          onComplete(err, summary);
+        }
+      }
+    });
+  }
+
+  function triggerProjectBackup() {
+    cs.evalScript("QE_getContext()", function (res) {
+      var c = {};
+      try {
+        c = JSON.parse(res || "{}");
+      } catch (eParse) {
+        if (window.StanserBackupEngine) {
+          window.StanserBackupEngine.appendDebugLog("PANEL", "triggerProjectBackup parse error: " + String(res));
+        }
+        showStatus("Gagal membaca status project dari " + (isAE ? "After Effects" : "Premiere Pro") + ".", "error");
+        return;
+      }
+
+      var projPath = (c && c.projectPath) ? String(c.projectPath).trim() : "";
+      if (projPath.indexOf("\\\\?\\UNC\\") === 0) {
+        projPath = "\\\\" + projPath.slice(8);
+      } else if (projPath.indexOf("\\\\?\\") === 0) {
+        projPath = projPath.slice(4);
+      }
+      if (!projPath && isAE && c && c.projectDir && c.projectName && c.projectName !== "Untitled") {
+        var guessAep = path.join(c.projectDir, c.projectName + ".aep");
+        var guessAepx = path.join(c.projectDir, c.projectName + ".aepx");
+        if (fs.existsSync(guessAep)) projPath = guessAep;
+        else if (fs.existsSync(guessAepx)) projPath = guessAepx;
+      }
+
+      if (!projPath) {
+        showStatus("Project " + (isAE ? "After Effects" : "Premiere Pro") + " belum disimpan. Simpan project terlebih dahulu.", "error");
+        return;
+      }
+
+      openBackupProgressWindow([projPath], "copy");
+    });
+  }
+
+  function initJsxBackupBridge() {
+    var engine = window.StanserBackupEngine;
+    if (!engine) return;
+    var reqDir = engine.getJsxRequestDir();
+    var resDir = engine.getJsxResultDir();
+    try {
+      if (!fs.existsSync(reqDir)) fs.mkdirSync(reqDir, { recursive: true });
+      if (!fs.existsSync(resDir)) fs.mkdirSync(resDir, { recursive: true });
+    } catch (eDir) {
+      engine.appendDebugLog("JSX_BRIDGE", "Failed to create IPC dirs: " + (eDir && eDir.message ? eDir.message : String(eDir)));
+      return;
+    }
+
+    // Clean stale IPC files older than 1 hour
+    try {
+      var cutoff = Date.now() - 3600000;
+      [reqDir, resDir].forEach(function (d) {
+        fs.readdirSync(d).forEach(function (name) {
+          var fp = path.join(d, name);
+          try {
+            if (fs.statSync(fp).mtimeMs < cutoff) fs.unlinkSync(fp);
+          } catch (eC) { }
+        });
+      });
+    } catch (eClean) { }
+
+    var claimed = {};
+
+    function writeJsxResult(requestId, payload) {
+      var target = path.join(resDir, requestId + ".json");
+      var tmp = target + ".tmp";
+      var raw = JSON.stringify(payload, null, 2);
+      try {
+        if (!fs.existsSync(resDir)) fs.mkdirSync(resDir, { recursive: true });
+        fs.writeFileSync(tmp, raw, "utf8");
+        try {
+          fs.renameSync(tmp, target);
+        } catch (eRen) {
+          fs.writeFileSync(target, raw, "utf8");
+          try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch (eRm) { }
+        }
+      } catch (eW) {
+        engine.appendDebugLog("JSX_BRIDGE", "writeJsxResult failed (" + requestId + "): " + (eW && eW.message ? eW.message : String(eW)));
+      }
+    }
+
+    function processPendingRequests() {
+      var entries = [];
+      try {
+        if (!fs.existsSync(reqDir)) return;
+        entries = fs.readdirSync(reqDir);
+      } catch (eRead) {
+        return;
+      }
+
+      for (var i = 0; i < entries.length; i++) {
+        var fname = entries[i];
+        if (!/\.json$/i.test(fname)) continue;
+        if (claimed[fname]) continue;
+        claimed[fname] = true;
+
+        var fullReqPath = path.join(reqDir, fname);
+        var reqObj = null;
+        try {
+          if (!fs.existsSync(fullReqPath)) {
+            delete claimed[fname];
+            continue;
+          }
+          reqObj = JSON.parse(fs.readFileSync(fullReqPath, "utf8"));
+          try { fs.unlinkSync(fullReqPath); } catch (eUnlink) { }
+        } catch (eParse) {
+          engine.appendDebugLog("JSX_BRIDGE", "Invalid request JSON (" + fname + "): " + (eParse && eParse.message ? eParse.message : String(eParse)));
+          try { if (fs.existsSync(fullReqPath)) fs.unlinkSync(fullReqPath); } catch (eUnlink2) { }
+          delete claimed[fname];
+          continue;
+        }
+
+        (function (req, keyName) {
+          var requestId = String(req.requestId || keyName.replace(/\.json$/i, ""));
+          var files = Array.isArray(req.files) ? req.files : [];
+          var mode = String(req.mode || "move");
+          engine.appendDebugLog("JSX_BRIDGE", "Picked up JSX request: " + requestId + " | mode=" + mode + " | files=" + files.length);
+
+          openBackupProgressWindow(files, mode, {
+            onComplete: function (err, summary) {
+              var completedFiles = [];
+              var failedFiles = [];
+              var items = (summary && Array.isArray(summary.items)) ? summary.items : [];
+              for (var k = 0; k < items.length; k++) {
+                var it = items[k];
+                if (it.status === "ok") {
+                  completedFiles.push({
+                    file_path: it.sourcePath,
+                    dest_path: it.destPath || "",
+                    status: mode === "movetorecyclebin" ? "RECYCLED" : "COMPLETED",
+                    message: ""
+                  });
+                } else {
+                  failedFiles.push({
+                    file_path: it.sourcePath,
+                    status: "ERROR",
+                    message: it.error || "Gagal memproses file."
+                  });
+                }
+              }
+              if (err && !failedFiles.length) {
+                failedFiles.push({
+                  file_path: files[0] || "",
+                  status: "ERROR",
+                  message: err.message || String(err)
+                });
+              }
+
+              writeJsxResult(requestId, {
+                requestId: requestId,
+                ok: !err && failedFiles.length === 0,
+                okCount: completedFiles.length,
+                errorCount: failedFiles.length,
+                completedFiles: completedFiles,
+                failedFiles: failedFiles
+              });
+              delete claimed[keyName];
+            }
+          });
+        })(reqObj, fname);
+      }
+    }
+
+    var controlFilePath = path.join(engine.getDefaultStateDir(), "backup_control.json");
+
+    function handleBackupControlCommand(cmd) {
+      if (!cmd || typeof cmd !== "object") return;
+      var action = String(cmd.action || "");
+      var jobId = cmd.jobId ? String(cmd.jobId) : "";
+      if (action === "cancelAll") {
+        engine.appendDebugLog("CONTROL", "Received cancelAll for jobId=" + (jobId || "*"));
+        engine.cancelJob(jobId);
+      } else if (action === "cancelItem" && typeof cmd.index === "number") {
+        engine.appendDebugLog("CONTROL", "Received cancelItem index=" + cmd.index + " for jobId=" + (jobId || "*"));
+        engine.cancelItem(jobId, cmd.index);
+      } else if (action === "retryAll") {
+        engine.appendDebugLog("CONTROL", "Received retryAll for jobId=" + (jobId || "*"));
+        engine.retryAll(jobId, dispatchBackupStateEvent);
+      } else if (action === "retryItem" && typeof cmd.index === "number") {
+        engine.appendDebugLog("CONTROL", "Received retryItem index=" + cmd.index + " for jobId=" + (jobId || "*"));
+        engine.retryItem(jobId, cmd.index, dispatchBackupStateEvent);
+      } else if (action === "restoreAll") {
+        engine.appendDebugLog("CONTROL", "Received restoreAll for jobId=" + (jobId || "*"));
+        engine.restoreAll(jobId, dispatchBackupStateEvent);
+      } else if (action === "restoreItem" && typeof cmd.index === "number") {
+        engine.appendDebugLog("CONTROL", "Received restoreItem index=" + cmd.index + " for jobId=" + (jobId || "*"));
+        engine.restoreItem(jobId, cmd.index, dispatchBackupStateEvent);
+      }
+    }
+
+    function pollControlFile() {
+      try {
+        if (!fs.existsSync(controlFilePath)) return;
+        var raw = fs.readFileSync(controlFilePath, "utf8");
+        try { fs.unlinkSync(controlFilePath); } catch (eRm) { }
+        if (!raw || !raw.trim()) return;
+        handleBackupControlCommand(JSON.parse(raw));
+      } catch (eCtrl) { }
+    }
+
+    if (typeof cs.addEventListener === "function") {
+      cs.addEventListener(engine.EVENT_JSX_BACKUP_REQUEST, function () {
+        processPendingRequests();
+      });
+      if (engine.EVENT_BACKUP_CONTROL) {
+        cs.addEventListener(engine.EVENT_BACKUP_CONTROL, function (ev) {
+          try {
+            var payload = ev && ev.data ? (typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data) : null;
+            handleBackupControlCommand(payload);
+          } catch (eParse) { }
+        });
+      }
+    }
+    setInterval(function () {
+      processPendingRequests();
+      pollControlFile();
+    }, 180);
+    processPendingRequests();
+    engine.appendDebugLog("JSX_BRIDGE", "JSX backup bridge active (dir=" + reqDir + ")");
+  }
+
+  initJsxBackupBridge();
 
   function getNextVersionInfo(outPath) {
     var dir = path.dirname(outPath);
@@ -1174,7 +1589,8 @@
           conflict: forceOverwrite ? "overwrite" : config.conflict,
           sequenceId: seqOverride ? seqOverride.id : "",
           sequenceName: seqOverride ? seqOverride.name : "",
-          aeOutputModule: preset.aeOutputModule || ""
+          aeOutputModule: preset.aeOutputModule || "",
+          expectedExt: preset.ext || ""
         } : {
           eprPath: preset.eprPath,
           outputPath: finalOutPath,
@@ -1207,7 +1623,8 @@
                   r.mode === "ame"
                     ? "Terkirim ke Media Encoder: "
                     : (isAE ? "Ditambahkan ke AE Render Queue: " : "Export selesai: ");
-                showStatus(label + path.basename(r.outputPath), "success");
+                var tmplNote = (isAE && r.usedTemplate) ? (" [" + r.usedTemplate + "]") : "";
+                showStatus(label + path.basename(r.outputPath) + tmplNote, "success");
               } else {
                 showStatus(r.error || "Export gagal.", "error");
               }
@@ -1238,13 +1655,17 @@
           };
           document.getElementById("btnConflictBackup").onclick = function () {
             cModal.classList.add("hidden");
-            try {
-              backupExistingFile(outPath);
+            if (!onDone) showStatus("Mem-backup file lama sebelum export...", "success");
+            backupExistingFile(outPath, function (err, summary) {
+              if (err || !summary || summary.errorCount > 0 || summary.okCount === 0) {
+                var itemErr = (summary && Array.isArray(summary.items) && summary.items[0] && summary.items[0].error) || "";
+                var msg = (err && err.message) || itemErr || "Proses backup file lama gagal.";
+                if (!onDone) showStatus("Gagal backup file lama: " + msg, "error");
+                if (onDone) onDone(false);
+                return;
+              }
               dispatchExport(outPath, true);
-            } catch (err) {
-              if (!onDone) showStatus("Gagal backup file lama: " + err.message, "error");
-              if (onDone) onDone(false);
-            }
+            });
           };
           document.getElementById("btnConflictNew").onclick = function () {
             cModal.classList.add("hidden");
@@ -1319,6 +1740,10 @@
   }
 
   function runExport(preset) {
+    if (isAE && preset.stanserScript) {
+      runStanserAEScript(preset.stanserScript);
+      return;
+    }
     if (!isAE && !fs.existsSync(preset.eprPath)) {
       showStatus("File .epr tidak ditemukan: " + preset.eprPath, "error");
       return;
@@ -1725,6 +2150,10 @@
       var extSel = document.getElementById("presetExt");
       if (upper.indexOf("H.264") !== -1 || upper.indexOf("H264") !== -1 || upper.indexOf("MP4") !== -1) extSel.value = ".mp4";
       else if (upper.indexOf("PNG") !== -1) extSel.value = ".png";
+      else if (upper.indexOf("JPEG") !== -1 || upper.indexOf("JPG") !== -1) extSel.value = ".jpg";
+      else if (upper.indexOf("PSD") !== -1 || upper.indexOf("PHOTOSHOP") !== -1) extSel.value = ".psd";
+      else if (upper.indexOf("TIFF") !== -1 || upper.indexOf("TIF") !== -1) extSel.value = ".tif";
+      else if (upper.indexOf("AVI") !== -1 || upper.indexOf("LOSSLESS") !== -1) extSel.value = ".avi";
       else if (upper.indexOf("WAV") !== -1 || upper.indexOf("AIFF") !== -1) extSel.value = ".wav";
       else if (upper.indexOf("MP3") !== -1) extSel.value = ".mp3";
       else extSel.value = ".mov";
@@ -2232,6 +2661,19 @@
       if (ctxMenu) ctxMenu.classList.add("hidden");
     });
 
+    var btnHeaderBackup = document.getElementById("btnAeBackup");
+    if (btnHeaderBackup) {
+      btnHeaderBackup.addEventListener("click", function () {
+        triggerProjectBackup();
+      });
+    }
+    var btnBackupProjMenu = document.getElementById("btnBackupProjectMenu");
+    if (btnBackupProjMenu) {
+      btnBackupProjMenu.addEventListener("click", function () {
+        dropdown.classList.add("hidden");
+        triggerProjectBackup();
+      });
+    }
     document.getElementById("btnExportPkg").addEventListener("click", function () {
       dropdown.classList.add("hidden");
       openExportModal();
@@ -2401,6 +2843,7 @@
         isBuiltIn: false,
         eprPath: newEprPath
       });
+      delete dup.stanserScript;
       config.presets.push(dup);
       saveConfig();
       renderPresetList("export");
@@ -2505,7 +2948,7 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.83";
+  var CURRENT_VERSION = "1.0.84";
   var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
 
   function compareVersions(a, b) {
@@ -2936,24 +3379,75 @@
   function runStanserAEScript(relPath, aspectRatioLabel) {
     if (!isAE || !relPath) return;
     var ratioArg = aspectRatioLabel ? ('"' + escapeExtendScriptStr(aspectRatioLabel) + '"') : '""';
-    var cmd = 'STANSER_AE_runScript("' + escapeExtendScriptStr(relPath) + '", ' + ratioArg + ')';
+    var renderMode = (typeof config !== "undefined" && config && config.mode === "premiere") ? "direct" : "ame";
+    var cmd = 'STANSER_AE_runScript("' + escapeExtendScriptStr(relPath) + '", ' + ratioArg + ', "' + renderMode + '")';
     cs.evalScript(cmd, function (res) {
-      if (res && String(res).indexOf("ERR:") === 0) {
-        showStatus(String(res).substring(4), "error");
+      var resStr = String(res || "");
+      if (resStr.indexOf("ERR:") === 0) {
+        showStatus(resStr.substring(4), "error");
+      } else if (resStr.indexOf("OK:AME:") === 0) {
+        var cnt = resStr.substring("OK:AME:".length);
+        showStatus("Terkirim ke Media Encoder (" + cnt + " item).", "success");
       }
     });
   }
 
+  function getStanserAEConfigFiles() {
+    var docsDir = path.join(os.homedir(), "Documents", "StanserAPP", "ae_script");
+    return {
+      dir: docsDir,
+      jsonPath: path.join(docsDir, "stanser_panel_config.json"),
+      namaPath: path.join(docsDir, "nama_saya.txt")
+    };
+  }
+
+  function writeStanserAEConfigDirect(key, val) {
+    try {
+      var files = getStanserAEConfigFiles();
+      if (!fs.existsSync(files.dir)) fs.mkdirSync(files.dir, { recursive: true });
+      var cfg = { mode: "online_editor", nama: "" };
+      if (fs.existsSync(files.jsonPath)) {
+        try {
+          var parsed = JSON.parse(fs.readFileSync(files.jsonPath, "utf8"));
+          if (parsed && typeof parsed === "object") {
+            if (parsed.mode === "motion_graphics") cfg.mode = "motion_graphics";
+            if (parsed.nama) cfg.nama = String(parsed.nama);
+          }
+        } catch (eRead) { }
+      }
+      cfg[key] = String(val || "");
+      fs.writeFileSync(files.jsonPath, JSON.stringify(cfg, null, 2), "utf8");
+      if (key === "nama") {
+        fs.writeFileSync(files.namaPath, String(val || ""), "utf8");
+      }
+    } catch (e) { }
+  }
+
   function loadStanserAEConfig() {
     if (!isAE) return;
+    var modeSel = document.getElementById("aeWorkMode");
+    var nameInput = document.getElementById("aeUserName");
+    try {
+      var files = getStanserAEConfigFiles();
+      var loadedMode = "online_editor";
+      var loadedNama = "";
+      if (fs.existsSync(files.jsonPath)) {
+        var parsed = JSON.parse(fs.readFileSync(files.jsonPath, "utf8"));
+        if (parsed && parsed.mode === "motion_graphics") loadedMode = "motion_graphics";
+        if (parsed && parsed.nama) loadedNama = String(parsed.nama);
+      }
+      if (!loadedNama && fs.existsSync(files.namaPath)) {
+        loadedNama = fs.readFileSync(files.namaPath, "utf8").trim();
+      }
+      if (modeSel) modeSel.value = loadedMode;
+      if (nameInput) nameInput.value = loadedNama;
+    } catch (e) { }
     cs.evalScript("typeof STANSER_AE_getConfig === 'function' ? STANSER_AE_getConfig() : ''", function (res) {
       if (!res) return;
       try {
         var cfg = JSON.parse(res);
-        var modeSel = document.getElementById("aeWorkMode");
-        var nameInput = document.getElementById("aeUserName");
         if (modeSel && cfg.mode) modeSel.value = cfg.mode;
-        if (nameInput && cfg.nama !== undefined) nameInput.value = cfg.nama;
+        if (nameInput && cfg.nama !== undefined && !nameInput.value) nameInput.value = cfg.nama;
       } catch (e) { }
     });
   }
@@ -3062,6 +3556,10 @@
 
     document.querySelectorAll("[data-ae-script]").forEach(function (btn) {
       btn.addEventListener("click", function () {
+        if (btn.id === "btnAeBackup") {
+          triggerProjectBackup();
+          return;
+        }
         var rel = btn.getAttribute("data-ae-script");
         var ratio = btn.getAttribute("data-ae-ratio") || "";
         runStanserAEScript(rel, ratio);
@@ -3071,25 +3569,31 @@
     var modeSel = document.getElementById("aeWorkMode");
     if (modeSel) {
       modeSel.addEventListener("change", function () {
-        cs.evalScript('STANSER_AE_setConfig("mode", "' + escapeExtendScriptStr(modeSel.value) + '")');
+        writeStanserAEConfigDirect("mode", modeSel.value);
+        cs.evalScript('if (typeof STANSER_AE_setConfig === "function") STANSER_AE_setConfig("mode", "' + escapeExtendScriptStr(modeSel.value) + '")');
       });
     }
 
     var nameInput = document.getElementById("aeUserName");
     var badge = document.getElementById("aeNameSavedBadge");
     var nameTimer = null;
+    function saveNamaNow() {
+      if (!nameInput) return;
+      writeStanserAEConfigDirect("nama", nameInput.value);
+      cs.evalScript('if (typeof STANSER_AE_setConfig === "function") STANSER_AE_setConfig("nama", "' + escapeExtendScriptStr(nameInput.value) + '")', function () {
+        if (badge) {
+          badge.classList.remove("hidden");
+          setTimeout(function () { badge.classList.add("hidden"); }, 1500);
+        }
+      });
+    }
     if (nameInput) {
       nameInput.addEventListener("input", function () {
         if (nameTimer) clearTimeout(nameTimer);
-        nameTimer = setTimeout(function () {
-          cs.evalScript('STANSER_AE_setConfig("nama", "' + escapeExtendScriptStr(nameInput.value) + '")', function () {
-            if (badge) {
-              badge.classList.remove("hidden");
-              setTimeout(function () { badge.classList.add("hidden"); }, 1500);
-            }
-          });
-        }, 300);
+        nameTimer = setTimeout(saveNamaNow, 250);
       });
+      nameInput.addEventListener("change", saveNamaNow);
+      nameInput.addEventListener("blur", saveNamaNow);
     }
 
     populateAEDropdowns();

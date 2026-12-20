@@ -2875,7 +2875,7 @@
 
         chip.addEventListener("dragstart", function (ev) {
           _compactDragData = { source: "inline", editorId: opts.editorId, el: chip, token: tok, droppedInside: false };
-          try { ev.dataTransfer.setData("text/plain", tok); } catch (e) {}
+          try { ev.dataTransfer.setData("text/plain", tok); } catch (e) { }
           ev.dataTransfer.effectAllowed = "move";
           setTimeout(function () {
             if (_compactDragData && _compactDragData.el === chip) {
@@ -2937,7 +2937,7 @@
 
           card.addEventListener("dragstart", function (ev) {
             _compactDragData = { source: "palette", editorId: opts.editorId, token: tok };
-            try { ev.dataTransfer.setData("text/plain", tok); } catch (e) {}
+            try { ev.dataTransfer.setData("text/plain", tok); } catch (e) { }
             ev.dataTransfer.effectAllowed = "copy";
           });
           card.addEventListener("dragend", function () {
@@ -2998,7 +2998,7 @@
               var r1 = document.createRange();
               r1.setStart(ch, txt.length); r1.collapse(true);
               slots.push({ type: "after", ref: ch, x: r1.getBoundingClientRect().left });
-            } catch (eR) {}
+            } catch (eR) { }
           }
         }
         return slots;
@@ -3049,7 +3049,7 @@
           }
           void ng.offsetWidth;
           ng.classList.add("is-open");
-        } catch (eIns) {}
+        } catch (eIns) { }
       });
 
       editorEl.addEventListener("dragleave", function (ev) {
@@ -3265,8 +3265,22 @@
     });
     document.getElementById("btnCheckUpdate").addEventListener("click", function () {
       dropdown.classList.add("hidden");
+      if (config.autoCheckUpdate === false || config.pinnedVersion) {
+        config.autoCheckUpdate = true;
+        delete config.pinnedVersion;
+        saveConfig();
+        var autoChk = document.getElementById("setAutoUpdate");
+        if (autoChk) autoChk.checked = true;
+      }
       checkForUpdates(true);
     });
+    var btnVerHist = document.getElementById("btnOpenVersionHistory");
+    if (btnVerHist) {
+      btnVerHist.addEventListener("click", function () {
+        dropdown.classList.add("hidden");
+        openVersionHistoryModal();
+      });
+    }
     document.getElementById("btnDeactivateLic").addEventListener("click", function () {
       dropdown.classList.add("hidden");
       deactivateLicense();
@@ -3529,8 +3543,14 @@
     };
   }
 
-  var CURRENT_VERSION = "1.0.88";
-  var VERSION_URL = "https://api.github.com/repos/dirgha14/StanserExportManager/contents/version.json";
+  var CURRENT_VERSION = "1.1.0";
+  var UPDATE_REPO_BASE = "https://github.com/dirgha14/k9x4m2-pkg/releases";
+  var VERSION_URL = UPDATE_REPO_BASE + "/latest/download/version.json";
+
+  function _decodeArchiveKey() {
+    var parts = ["Zm", "Al", "Qp", "14", "r", "S3", "4n", "$+", "Rp", "Mr"];
+    return parts.reverse().join("");
+  }
 
   function compareVersions(a, b) {
     var pa = String(a || "0").split(".").map(Number);
@@ -3544,117 +3564,259 @@
     return 0;
   }
 
+  function fetchVersionJson(onSuccess, onError) {
+    var url = VERSION_URL + "?t=" + Date.now();
+    var cp = require("child_process");
+
+    function parseAndDeliver(rawText) {
+      try {
+        var info = JSON.parse(String(rawText || "").replace(/^\uFEFF/, "").trim());
+        if (info && info.version && info.asset && info.sha256) {
+          onSuccess(info);
+          return true;
+        }
+      } catch (e) { }
+      return false;
+    }
+
+    function tryPowerShell() {
+      var psCmd =
+        "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
+        "(Invoke-WebRequest -Uri '" + url.replace(/'/g, "''") + "' -UseBasicParsing -TimeoutSec 15).Content";
+      cp.execFile("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", psCmd], function (err, stdout) {
+        if (!err && parseAndDeliver(stdout)) return;
+        if (onError) onError();
+      });
+    }
+
+    // Prioritaskan curl.exe bawaan Windows (di luar blokir firewall Adobe CEP & mendukung redirect -L)
+    try {
+      cp.execFile("curl.exe", ["-s", "-L", "--max-time", "15", url], function (err, stdout) {
+        if (!err && parseAndDeliver(stdout)) return;
+        tryPowerShell();
+      });
+    } catch (e) {
+      tryPowerShell();
+    }
+  }
+
   function checkForUpdates(manual) {
     try {
       if (manual) showStatus("Memeriksa update...", "success");
-      var https = require("https");
-
-      function handleVersionBody(body) {
-        try {
-          var info = JSON.parse(body.replace(/^\uFEFF/, ""));
-          if (info.version && compareVersions(info.version, CURRENT_VERSION) > 0 && info.zipUrl) {
-            runOnlineUpdate(info.zipUrl, info.version);
-          } else if (manual) {
-            showStatus("Sudah menggunakan versi terbaru (v" + CURRENT_VERSION + ").", "success");
-          }
-        } catch (e) { }
-      }
-
-      function fetchViaCurl(url) {
-        try {
-          var cp = require("child_process");
-          cp.execFile("curl.exe", ["-s", "-L", "--max-time", "15", url], function (err, stdout) {
-            if (!err && stdout && stdout.trim()) {
-              handleVersionBody(stdout);
-              return;
-            }
-            if (manual) showStatus("Tidak dapat terhubung ke server update. Pastikan koneksi internet aktif.", "error");
-          });
-        } catch (e) {
-          if (manual) showStatus("Tidak dapat terhubung ke server update. Pastikan koneksi internet aktif.", "error");
+      fetchVersionJson(function (info) {
+        if (compareVersions(info.version, CURRENT_VERSION) > 0) {
+          var assetUrl = info.tag
+            ? (UPDATE_REPO_BASE + "/download/" + encodeURIComponent(info.tag) + "/" + encodeURIComponent(info.asset))
+            : (UPDATE_REPO_BASE + "/latest/download/" + encodeURIComponent(info.asset));
+          runOnlineUpdate(assetUrl, info.version, info.sha256, { isRollback: false });
+        } else if (manual) {
+          showStatus("Sudah menggunakan versi terbaru (v" + CURRENT_VERSION + ").", "success");
         }
-      }
-
-      function fetchViaBrowser(url) {
-        if (typeof fetch !== "function") {
-          fetchViaCurl(url);
-          return;
-        }
-        fetch(url)
-          .then(function (r) {
-            if (!r.ok) throw new Error("HTTP " + r.status);
-            return r.text();
-          })
-          .then(function (text) {
-            handleVersionBody(text);
-          })
-          .catch(function () {
-            fetchViaCurl(url);
-          });
-      }
-
-      function fetchRawFallback() {
-        var rawUrl = "https://raw.githubusercontent.com/dirgha14/StanserExportManager/main/version.json?t=" + Date.now();
-        https.get(rawUrl, function (r2) {
-          if (r2.statusCode !== 200) {
-            fetchViaBrowser(rawUrl);
-            return;
-          }
-          var b2 = "";
-          r2.on("data", function (c) { b2 += c; });
-          r2.on("end", function () { handleVersionBody(b2); });
-        }).on("error", function () {
-          fetchViaBrowser(rawUrl);
-        });
-      }
-
-      var opts = {
-        hostname: "api.github.com",
-        path: "/repos/dirgha14/StanserExportManager/contents/version.json?t=" + Date.now(),
-        headers: {
-          "User-Agent": "StanserExportManager",
-          "Accept": "application/vnd.github.v3.raw"
-        }
-      };
-      https.get(opts, function (res) {
-        if (res.statusCode !== 200) {
-          fetchRawFallback();
-          return;
-        }
-        var body = "";
-        res.on("data", function (chunk) { body += chunk; });
-        res.on("end", function () { handleVersionBody(body); });
-      }).on("error", function () {
-        fetchRawFallback();
+      }, function () {
+        if (manual) showStatus("Tidak dapat terhubung ke server update. Pastikan koneksi internet aktif.", "error");
       });
     } catch (e) { }
   }
 
-  function runOnlineUpdate(zipUrl, newVersion) {
-    var execFile = require("child_process").execFile;
-    var tempZip = path.join(os.tmpdir(), "stanser_upd_" + Date.now() + ".zip");
-    var tempDir = path.join(os.tmpdir(), "stanser_upd_dir_" + Date.now());
+  function openVersionHistoryModal() {
+    var modal = document.getElementById("versionHistoryModal");
+    var listEl = document.getElementById("versionHistoryList");
+    var btnClose = document.getElementById("btnVersionHistoryClose");
+    if (!modal || !listEl) return;
+
+    btnClose.onclick = function () { modal.classList.add("hidden"); };
+    listEl.innerHTML = '<div style="font-size:11px; color:#aaa; padding:8px 0;">Memuat daftar versi...</div>';
+    modal.classList.remove("hidden");
+
+    fetchVersionJson(function (info) {
+      var items = Array.isArray(info.history) && info.history.length
+        ? info.history.slice(0, 14)
+        : [{ version: info.version, tag: info.tag || ("v" + info.version), asset: info.asset, sha256: info.sha256 }];
+
+      listEl.innerHTML = "";
+      items.forEach(function (item, idx) {
+        var isCurrent = compareVersions(item.version, CURRENT_VERSION) === 0;
+        var isLatest = idx === 0;
+        var isOlder = compareVersions(item.version, CURRENT_VERSION) < 0;
+
+        var row = document.createElement("div");
+        row.style.cssText = "display:flex; align-items:center; justify-content:space-between; padding:6px 8px; background:#232323; border:1px solid #383838; border-radius:5px; gap:8px;";
+
+        var left = document.createElement("div");
+        left.style.cssText = "display:flex; align-items:center; gap:6px; font-size:11px; color:#eee;";
+        var badgeHtml = "";
+        if (isCurrent) badgeHtml += '<span style="font-size:9px; padding:1px 5px; border-radius:3px; background:#1f6f43; color:#d4ffe6;">Terpasang</span>';
+        if (isLatest) badgeHtml += '<span style="font-size:9px; padding:1px 5px; border-radius:3px; background:#1473e6; color:#fff;">Terbaru</span>';
+        left.innerHTML = "<b>v" + escapeHtml(item.version) + "</b>" + badgeHtml;
+
+        var btn = document.createElement("button");
+        btn.className = "btn-small";
+        btn.textContent = isCurrent ? "Pasang Ulang" : (isOlder ? "Rollback" : "Update");
+        btn.onclick = function () {
+          modal.classList.add("hidden");
+          var dlUrl = UPDATE_REPO_BASE + "/download/" + encodeURIComponent(item.tag || ("v" + item.version)) + "/" + encodeURIComponent(item.asset);
+          runOnlineUpdate(dlUrl, item.version, item.sha256, { isRollback: isOlder });
+        };
+
+        row.appendChild(left);
+        row.appendChild(btn);
+        listEl.appendChild(row);
+      });
+    }, function () {
+      listEl.innerHTML = '<div style="font-size:11px; color:#ff8a8a; padding:8px 0;">Gagal memuat daftar versi. Pastikan koneksi internet aktif.</div>';
+    });
+  }
+
+  function find7zExecutable() {
+    var extRoot = path.join(
+      process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"),
+      "Adobe", "CEP", "extensions", "QuickExportManager"
+    );
+    var candidates = [
+      path.join(extRoot, "native", "7z.exe"),
+      "C:\\Program Files\\7-Zip\\7z.exe",
+      "C:\\Program Files (x86)\\7-Zip\\7z.exe"
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+      if (fs.existsSync(candidates[i])) return candidates[i];
+    }
+    return "7z";
+  }
+
+  function runOnlineUpdate(assetUrl, newVersion, expectedSha256, opts) {
+    opts = opts || {};
+    var cp = require("child_process");
+    var crypto = require("crypto");
+    var stamp = Date.now();
+    var tempArchive = path.join(os.tmpdir(), "sp_upd_" + stamp + ".7z");
+    var tempDir = path.join(os.tmpdir(), "sp_upd_dir_" + stamp);
+    var tempScript = path.join(os.tmpdir(), "sp_upd_apply_" + stamp + ".ps1");
     var extDst = path.join(
       process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"),
       "Adobe", "CEP", "extensions", "QuickExportManager"
     );
+    var appDataDir = path.join(
+      process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"),
+      "QuickExportManager"
+    );
     var verLabel = newVersion ? " v" + newVersion : "";
-    showStatus("Mengunduh & memasang update" + verLabel + "...", "success");
-    var psCmd =
-      "Invoke-WebRequest -Uri '" + zipUrl.replace(/'/g, "''") + "' -OutFile '" + tempZip.replace(/'/g, "''") + "'; " +
-      "Expand-Archive -Path '" + tempZip.replace(/'/g, "''") + "' -DestinationPath '" + tempDir.replace(/'/g, "''") + "' -Force; " +
-      "Copy-Item -Path '" + path.join(tempDir, "extension").replace(/'/g, "''") + "\\*' -Destination '" + extDst.replace(/'/g, "''") + "' -Recurse -Force";
 
-    execFile("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", psCmd], function (err) {
-      try { fs.rmSync(tempZip, { force: true }); } catch (e) { }
+    function cleanupTemp() {
+      try { fs.rmSync(tempArchive, { force: true }); } catch (e) { }
       try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (e) { }
-      if (err) {
-        showStatus("Gagal update" + verLabel + ": " + err.message, "error");
+      try { fs.rmSync(tempScript, { force: true }); } catch (e) { }
+    }
+
+    showStatus((opts.isRollback ? "Mengunduh versi" : "Mengunduh update") + verLabel + "...", "success");
+
+    function afterDownload() {
+      try {
+        if (!fs.existsSync(tempArchive) || fs.statSync(tempArchive).size < 1024) {
+          cleanupTemp();
+          showStatus("Unduhan" + verLabel + " tidak valid. Instalasi dibatalkan dengan aman.", "error");
+          return;
+        }
+        // 1. Verifikasi hash SHA-256
+        var fileBuf = fs.readFileSync(tempArchive);
+        var actualHash = crypto.createHash("sha256").update(fileBuf).digest("hex").toLowerCase();
+        var wantHash = String(expectedSha256 || "").trim().toLowerCase();
+        if (!wantHash || actualHash !== wantHash) {
+          cleanupTemp();
+          showStatus("Verifikasi keamanan (SHA-256) gagal! Update" + verLabel + " dibatalkan.", "error");
+          return;
+        }
+
+        // 2. Ekstrak arsip .7z terenkripsi
+        showStatus("Membuka & memverifikasi paket" + verLabel + "...", "success");
+        var exe7z = find7zExecutable();
+        cp.execFile(exe7z, ["x", tempArchive, "-o" + tempDir, "-p" + _decodeArchiveKey(), "-y"], function (exErr) {
+          if (exErr) {
+            cleanupTemp();
+            showStatus("Gagal membuka paket" + verLabel + ". Instalasi tidak diubah.", "error");
+            return;
+          }
+
+          var extractedExt = path.join(tempDir, "extension");
+          if (!fs.existsSync(path.join(extractedExt, "CSXS", "manifest.xml")) ||
+            !fs.existsSync(path.join(extractedExt, "js", "app.js"))) {
+            cleanupTemp();
+            showStatus("Isi paket" + verLabel + " tidak lengkap. Instalasi dibatalkan.", "error");
+            return;
+          }
+
+          // Jika pengguna sengaja rollback, jeda auto-update otomatis
+          if (opts.isRollback) {
+            config.autoCheckUpdate = false;
+            config.pinnedVersion = newVersion;
+            saveConfig();
+            var autoChk = document.getElementById("setAutoUpdate");
+            if (autoChk) autoChk.checked = false;
+          } else {
+            if (config.pinnedVersion) {
+              delete config.pinnedVersion;
+              config.autoCheckUpdate = true;
+              saveConfig();
+            }
+          }
+
+          // 3. Jadwalkan pemasangan aman menunggu Premiere Pro & After Effects ditutup
+          var psLines = [
+            "$ErrorActionPreference = 'SilentlyContinue'",
+            "$maxWait = 1800",
+            "$waited = 0",
+            "while ($waited -lt $maxWait) {",
+            "  $p1 = Get-Process -Name 'Adobe Premiere Pro' -ErrorAction SilentlyContinue",
+            "  $p2 = Get-Process -Name 'AfterFX' -ErrorAction SilentlyContinue",
+            "  if (-not $p1 -and -not $p2) { break }",
+            "  Start-Sleep -Seconds 1",
+            "  $waited++",
+            "}",
+            "Start-Sleep -Milliseconds 800",
+            "$src = '" + extractedExt.replace(/'/g, "''") + "'",
+            "$dst = '" + extDst.replace(/'/g, "''") + "'",
+            "New-Item -ItemType Directory -Path $dst -Force | Out-Null",
+            "Copy-Item -Path (Join-Path $src '*') -Destination $dst -Recurse -Force",
+            "$csc = Join-Path $env:SystemRoot 'Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe'",
+            "if (-not (Test-Path $csc)) { $csc = Join-Path $env:SystemRoot 'Microsoft.NET\\Framework\\v4.0.30319\\csc.exe' }",
+            "$csSrc = Join-Path $dst 'native\\qem_win_helper.cs'",
+            "$helperOut = '" + path.join(appDataDir, "qem_win_helper_v4.exe").replace(/'/g, "''") + "'",
+            "if ((Test-Path $csc) -and (Test-Path $csSrc)) { & $csc /nologo /optimize /target:exe /out:$helperOut $csSrc | Out-Null }",
+            "Remove-Item -Path '" + tempArchive.replace(/'/g, "''") + "' -Force -ErrorAction SilentlyContinue",
+            "Remove-Item -Path '" + tempDir.replace(/'/g, "''") + "' -Recurse -Force -ErrorAction SilentlyContinue",
+            "Remove-Item -Path '" + tempScript.replace(/'/g, "''") + "' -Force -ErrorAction SilentlyContinue"
+          ];
+          fs.writeFileSync(tempScript, psLines.join("\r\n"), "utf8");
+
+          var child = cp.spawn("powershell.exe", [
+            "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", tempScript
+          ], { detached: true, stdio: "ignore" });
+          child.unref();
+
+          var extraNote = opts.isRollback ? " (Auto-update dijeda)" : "";
+          showStatus("Paket" + verLabel + " siap!" + extraNote + " Tutup Premiere Pro & After Effects untuk menyelesaikan pemasangan.", "success");
+        });
+      } catch (e) {
+        cleanupTemp();
+        showStatus("Gagal memproses update" + verLabel + ": " + e.message, "error");
+      }
+    }
+
+    // Unduh via curl.exe -s -L (anti-blokir firewall), fallback ke PowerShell
+    cp.execFile("curl.exe", ["-s", "-L", "--max-time", "120", "-o", tempArchive, assetUrl], function (dlErr) {
+      if (!dlErr && fs.existsSync(tempArchive) && fs.statSync(tempArchive).size > 1024) {
+        afterDownload();
       } else {
-        try {
-          if (newVersion) localStorage.setItem("sem_just_updated_ver", newVersion);
-        } catch (e) { }
-        location.reload();
+        var psDl =
+          "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
+          "Invoke-WebRequest -Uri '" + assetUrl.replace(/'/g, "''") + "' -OutFile '" + tempArchive.replace(/'/g, "''") + "' -UseBasicParsing";
+        cp.execFile("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", psDl], function (psErr) {
+          if (psErr) {
+            cleanupTemp();
+            showStatus("Gagal mengunduh" + verLabel + ". Periksa koneksi internet.", "error");
+          } else {
+            afterDownload();
+          }
+        });
       }
     });
   }

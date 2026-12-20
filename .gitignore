@@ -5,3 +5,7 @@ release.bat
 release.ps1
 install.bat
 transcripts/
+installer/
+_third_party_scripts/
+publish.ps1
+publish.bat

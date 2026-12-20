@@ -28,7 +28,8 @@
           <button class="dropdown-item" id="btnImportBundle">Import Package (.zip)...</button>
           <button class="dropdown-item" id="btnOpenSettings" style="border-top:1px solid #3a3a3a; margin-top:4px; padding-top:8px;">Settings...</button>
           <button class="dropdown-item" id="btnCheckUpdate">Check Update</button>
-          <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.0.88</div>
+          <button class="dropdown-item" id="btnOpenVersionHistory">Pilih / Rollback Versi...</button>
+          <div style="font-size:10px; color:#888; padding:2px 12px 4px 12px;">Versi: v1.1.0</div>
           <div id="licSlotsInfo"
             style="font-size:10px; color:#888; padding:4px 12px; border-top:1px solid #3a3a3a; margin-top:4px;"></div>
           <button class="dropdown-item" id="btnDeactivateLic" style="color:#ff8a8a;">Deactivate License</button>
@@ -632,6 +633,21 @@
     <button class="dropdown-item" id="ctxDuplicatePreset">⧉ Duplicate Preset</button>
     <button class="dropdown-item" id="ctxTogglePin">★ Pin / Unpin</button>
     <button class="dropdown-item" id="ctxDeletePreset" style="color:#ff8a8a;">✕ Delete Preset</button>
+  </div>
+
+  <div id="versionHistoryModal" class="modal-backdrop hidden" style="z-index:340;">
+    <div class="modal-box" style="max-width:340px;">
+      <div class="modal-header">Pilih / Rollback Versi</div>
+      <div class="modal-body">
+        <div id="versionHistoryNote" style="font-size:10px; color:#aaa; line-height:1.4; margin-bottom:8px;">
+          Pilih versi mana pun di bawah ini (maksimal 14 versi terakhir). Jika memilih versi lebih lama, auto-update akan dijeda otomatis.
+        </div>
+        <div id="versionHistoryList" style="max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+      <div class="modal-footer" style="gap:6px;">
+        <button id="btnVersionHistoryClose" class="btn-small">Tutup</button>
+      </div>
+    </div>
   </div>
 
   <div id="uninstallModal" class="modal-backdrop hidden" style="z-index:350;">
